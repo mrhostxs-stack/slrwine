@@ -1,0 +1,158 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "A curated spirit, wine, or beverage listing displayed in the SLR Spirits storefront.",
+      "type": "object",
+      "properties": {
+        "brand": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "category": {
+          "type": "string",
+          "enum": ["WHISKEY", "VODKA", "GIN", "TEQUILA", "RUM", "WINE", "CHAMPAGNE", "BRANDY", "LIQUEUR"]
+        },
+        "volume": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "price": { "type": "number" },
+        "abv": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "origin": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "age": { "type": "string", "maxLength": 40 },
+        "limited": { "type": "boolean" },
+        "inStock": { "type": "boolean" },
+        "silhouette": {
+          "type": "string",
+          "enum": ["whisky", "decanter", "vodka", "gin", "tequila", "rum", "wine", "champagne", "brandy", "liqueur"]
+        },
+        "description": { "type": "string", "minLength": 4, "maxLength": 1200 },
+        "nose": { "type": "string", "maxLength": 300 },
+        "palate": { "type": "string", "maxLength": 300 },
+        "finish": { "type": "string", "maxLength": 300 },
+        "availableCities": { "type": "array" },
+        "primaryImage": { "type": "string", "maxLength": 140000 },
+        "imageCount": { "type": "number" },
+        "sortOrder": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["brand", "name", "category", "volume", "price", "abv", "origin", "limited", "inStock", "description", "updatedAt"]
+    },
+    "ProductImage": {
+      "title": "ProductImage",
+      "description": "Individual gallery image belonging to a product.",
+      "type": "object",
+      "properties": {
+        "url": { "type": "string", "minLength": 5, "maxLength": 140000 },
+        "alt": { "type": "string", "maxLength": 140 },
+        "position": { "type": "number" },
+        "isPrimary": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["url", "position", "isPrimary", "updatedAt"]
+    },
+    "Store": {
+      "title": "Store",
+      "description": "Physical SLR Spirits flagship boutique or gallery location.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "state": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "address": { "type": "string", "minLength": 4, "maxLength": 240 },
+        "hours": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 32 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "flagship": { "type": "boolean" },
+        "directionsUrl": { "type": "string", "minLength": 8, "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "city", "state", "address", "hours", "phone", "lat", "lng", "flagship", "directionsUrl", "updatedAt"]
+    },
+    "HeroSettings": {
+      "title": "HeroSettings",
+      "description": "Editable homepage hero banner headline, copy, CTAs, and main image.",
+      "type": "object",
+      "properties": {
+        "eyebrow": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "headline": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "subtitle": { "type": "string", "minLength": 4, "maxLength": 400 },
+        "primaryCtaLabel": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "secondaryCtaLabel": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "heroImageUrl": { "type": "string", "minLength": 5, "maxLength": 140000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["eyebrow", "headline", "subtitle", "primaryCtaLabel", "secondaryCtaLabel", "heroImageUrl", "updatedAt"]
+    },
+    "ContactSettings": {
+      "title": "ContactSettings",
+      "description": "Global business contact information displayed across header, contact page, and footer.",
+      "type": "object",
+      "properties": {
+        "phone": { "type": "string", "minLength": 6, "maxLength": 32 },
+        "whatsapp": { "type": "string", "maxLength": 32 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "domain": { "type": "string", "minLength": 4, "maxLength": 100 },
+        "headquarters": { "type": "string", "minLength": 4, "maxLength": 240 },
+        "hours": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["phone", "email", "domain", "headquarters", "hours", "updatedAt"]
+    },
+    "Reservation": {
+      "title": "Reservation",
+      "description": "Visitor pickup hold request submitted from a bottle detail view.",
+      "type": "object",
+      "properties": {
+        "reference": { "type": "string", "minLength": 4, "maxLength": 24 },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "productName": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "storeName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "phone": { "type": "string", "minLength": 8, "maxLength": 32 },
+        "quantity": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reference", "productId", "productName", "storeName", "customerName", "phone", "quantity", "status", "createdAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator registry document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Publicly readable spirits catalog managed exclusively by admins."
+    },
+    "/products/{productId}/images/{imageId}": {
+      "schema": { "$ref": "#/entities/ProductImage" },
+      "description": "Multi-image product gallery subcollection managed by admins."
+    },
+    "/stores/{storeId}": {
+      "schema": { "$ref": "#/entities/Store" },
+      "description": "Publicly readable physical boutique locations managed by admins."
+    },
+    "/settings/hero": {
+      "schema": { "$ref": "#/entities/HeroSettings" },
+      "description": "Homepage hero banner content managed by admins."
+    },
+    "/settings/contact": {
+      "schema": { "$ref": "#/entities/ContactSettings" },
+      "description": "Global contact details displayed across storefront and footer."
+    },
+    "/reservations/{reservationId}": {
+      "schema": { "$ref": "#/entities/Reservation" },
+      "description": "Customer pickup hold inquiries (PII restricted to admins for read/manage)."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin role documents readable by the owner UID and managed by admins."
+    }
+  }
+}

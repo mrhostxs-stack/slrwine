@@ -1,0 +1,521 @@
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  writeBatch,
+} from 'firebase/firestore';
+import {
+  BottleSilhouette,
+  CATALOG,
+  ContactSettings,
+  DEFAULT_CONTACT,
+  DEFAULT_HERO,
+  HeroSettings,
+  ProductImageItem,
+  ReservationRecord,
+  SpiritCategory,
+  SpiritProduct,
+  STORES,
+  StoreLocation,
+  slugifyId,
+} from '../data/catalog';
+import {
+  OperationType,
+  db,
+  handleFirestoreError,
+} from './firebase';
+
+function defaultPaletteForCategory(category: Exclude<SpiritCategory, 'ALL'>) {
+  switch (category) {
+    case 'GIN':
+      return { silhouette: 'gin' as BottleSilhouette, glassTint: '#1F4B3E', liquidTint: '#CBE2D8', foilTint: '#B85D34', labelTint: '#FAF5EE', accentTint: '#1D5442' };
+    case 'WINE':
+      return { silhouette: 'wine' as BottleSilhouette, glassTint: '#2C1216', liquidTint: '#6F1D2C', foilTint: '#B85D34', labelTint: '#FAF5EE', accentTint: '#6F1D2C' };
+    case 'CHAMPAGNE':
+      return { silhouette: 'champagne' as BottleSilhouette, glassTint: '#253328', liquidTint: '#DFB0A3', foilTint: '#C89275', labelTint: '#FAF5EE', accentTint: '#B85D34' };
+    case 'TEQUILA':
+      return { silhouette: 'tequila' as BottleSilhouette, glassTint: '#3B2817', liquidTint: '#C88029', foilTint: '#B85D34', labelTint: '#FAF5EE', accentTint: '#B85D34' };
+    case 'VODKA':
+      return { silhouette: 'vodka' as BottleSilhouette, glassTint: '#DDD4C8', liquidTint: '#EFE4D8', foilTint: '#B85D34', labelTint: '#1F1713', accentTint: '#B85D34' };
+    case 'RUM':
+      return { silhouette: 'rum' as BottleSilhouette, glassTint: '#2E1A10', liquidTint: '#8C3512', foilTint: '#B85D34', labelTint: '#FAF5EE', accentTint: '#994825' };
+    case 'BRANDY':
+      return { silhouette: 'brandy' as BottleSilhouette, glassTint: '#36190C', liquidTint: '#9C3B11', foilTint: '#D8B168', labelTint: '#FAF5EE', accentTint: '#B85D34' };
+    case 'LIQUEUR':
+      return { silhouette: 'liqueur' as BottleSilhouette, glassTint: '#3A150E', liquidTint: '#C83B1B', foilTint: '#D17449', labelTint: '#FAF5EE', accentTint: '#B85D34' };
+    default:
+      return { silhouette: 'whisky' as BottleSilhouette, glassTint: '#3B2314', liquidTint: '#CA7922', foilTint: '#D6B16A', labelTint: '#FAF5EE', accentTint: '#B85D34' };
+  }
+}
+
+export async function fetchStorefrontData(): Promise<{
+  products: SpiritProduct[];
+  stores: StoreLocation[];
+  hero: HeroSettings;
+  contact: ContactSettings;
+  usingCloudProducts: boolean;
+}> {
+  let products = CATALOG;
+  let stores = STORES;
+  let hero = DEFAULT_HERO;
+  let contact = DEFAULT_CONTACT;
+  let usingCloudProducts = false;
+
+  try {
+    const pq = query(collection(db, 'products'), orderBy('sortOrder', 'asc'), limit(100));
+    const pSnap = await getDocs(pq);
+    if (!pSnap.empty) {
+      usingCloudProducts = true;
+      products = pSnap.docs.map((d) => {
+        const data = d.data();
+        const cat = (data.category as Exclude<SpiritCategory, 'ALL'>) || 'WHISKEY';
+        const palette = defaultPaletteForCategory(cat);
+        return {
+          id: d.id,
+          brand: String(data.brand || 'SLR HOUSE'),
+          name: String(data.name || ''),
+          category: cat,
+          volume: String(data.volume || '750ml'),
+          price: Number(data.price || 0),
+          abv: String(data.abv || '40%'),
+          origin: String(data.origin || 'India'),
+          age: data.age ? String(data.age) : undefined,
+          limited: Boolean(data.limited),
+          inStock: data.inStock !== false,
+          silhouette: (data.silhouette as BottleSilhouette) || palette.silhouette,
+          glassTint: palette.glassTint,
+          liquidTint: palette.liquidTint,
+          foilTint: palette.foilTint,
+          labelTint: palette.labelTint,
+          accentTint: palette.accentTint,
+          imageUrl: data.primaryImage ? String(data.primaryImage) : undefined,
+          primaryImage: data.primaryImage ? String(data.primaryImage) : undefined,
+          imageCount: Number(data.imageCount || 0),
+          description: String(data.description || ''),
+          tastingNotes: {
+            nose: String(data.nose || 'Aromatic oak and citrus zest.'),
+            palate: String(data.palate || 'Balanced, silky, and expressive.'),
+            finish: String(data.finish || 'Clean, warm, and enduring.'),
+          },
+          availableCities: Array.isArray(data.availableCities)
+            ? data.availableCities.map(String)
+            : ['Gurugram'],
+          sortOrder: Number(data.sortOrder ?? 100),
+        };
+      });
+    }
+  } catch (err) {
+    console.warn('Products cloud load fell back to defaults:', err);
+  }
+
+  try {
+    const sSnap = await getDocs(query(collection(db, 'stores'), limit(60)));
+    if (!sSnap.empty) {
+      stores = sSnap.docs.map((d) => {
+        const data = d.data();
+        return {
+          id: d.id,
+          name: String(data.name || ''),
+          city: String(data.city || ''),
+          state: String(data.state || ''),
+          address: String(data.address || ''),
+          hours: String(data.hours || ''),
+          phone: String(data.phone || ''),
+          lat: Number(data.lat || 28.48),
+          lng: Number(data.lng || 77.09),
+          flagship: Boolean(data.flagship),
+          features: ['Curated Gallery', 'Pickup Available'],
+          directionsUrl: String(data.directionsUrl || 'https://maps.google.com'),
+        };
+      });
+    }
+  } catch (err) {
+    console.warn('Stores cloud load fell back to defaults:', err);
+  }
+
+  try {
+    const hSnap = await getDoc(doc(db, 'settings', 'hero'));
+    if (hSnap.exists()) {
+      const d = hSnap.data();
+      hero = {
+        eyebrow: String(d.eyebrow || DEFAULT_HERO.eyebrow),
+        headline: String(d.headline || DEFAULT_HERO.headline),
+        subtitle: String(d.subtitle || DEFAULT_HERO.subtitle),
+        primaryCtaLabel: String(d.primaryCtaLabel || DEFAULT_HERO.primaryCtaLabel),
+        secondaryCtaLabel: String(d.secondaryCtaLabel || DEFAULT_HERO.secondaryCtaLabel),
+        heroImageUrl: String(d.heroImageUrl || DEFAULT_HERO.heroImageUrl),
+      };
+    }
+  } catch (err) {
+    console.warn('Hero settings load fell back to defaults:', err);
+  }
+
+  try {
+    const cSnap = await getDoc(doc(db, 'settings', 'contact'));
+    if (cSnap.exists()) {
+      const d = cSnap.data();
+      contact = {
+        phone: String(d.phone || DEFAULT_CONTACT.phone),
+        whatsapp: String(d.whatsapp || d.phone || DEFAULT_CONTACT.whatsapp),
+        email: String(d.email || DEFAULT_CONTACT.email),
+        domain: String(d.domain || DEFAULT_CONTACT.domain),
+        headquarters: String(d.headquarters || DEFAULT_CONTACT.headquarters),
+        hours: String(d.hours || DEFAULT_CONTACT.hours),
+      };
+    }
+  } catch (err) {
+    console.warn('Contact settings load fell back to defaults:', err);
+  }
+
+  return { products, stores, hero, contact, usingCloudProducts };
+}
+
+export async function fetchProductImages(productId: string): Promise<ProductImageItem[]> {
+  const path = `products/${productId}/images`;
+  try {
+    const q = query(collection(db, path), orderBy('position', 'asc'), limit(12));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => {
+      const data = d.data();
+      return {
+        id: d.id,
+        url: String(data.url || ''),
+        alt: data.alt ? String(data.alt) : undefined,
+        position: Number(data.position || 0),
+        isPrimary: Boolean(data.isPrimary),
+      };
+    });
+  } catch (error) {
+    console.warn('Could not load product gallery images:', error);
+    return [];
+  }
+}
+
+export async function saveProductWithImages(
+  product: {
+    id?: string;
+    brand: string;
+    name: string;
+    category: Exclude<SpiritCategory, 'ALL'>;
+    volume: string;
+    price: number;
+    abv: string;
+    origin: string;
+    age?: string;
+    limited: boolean;
+    inStock: boolean;
+    silhouette: BottleSilhouette;
+    description: string;
+    nose: string;
+    palate: string;
+    finish: string;
+    availableCities: string[];
+    sortOrder?: number;
+  },
+  images: ProductImageItem[],
+  isNew: boolean
+): Promise<string> {
+  const id = product.id?.trim() ? slugifyId(product.id) : slugifyId(`${product.brand}-${product.name}-${Date.now().toString().slice(-4)}`);
+  const primaryImg = images.find((i) => i.isPrimary) ?? images[0];
+  const primaryUrl = primaryImg?.url ? primaryImg.url.slice(0, 140000) : '';
+
+  const productPayload = {
+    brand: product.brand.trim().slice(0, 80),
+    name: product.name.trim().slice(0, 140),
+    category: product.category,
+    volume: product.volume.trim().slice(0, 32),
+    price: Math.max(0, Math.min(50000000, Number(product.price) || 0)),
+    abv: product.abv.trim().slice(0, 20),
+    origin: product.origin.trim().slice(0, 80),
+    age: (product.age || '').trim().slice(0, 40),
+    limited: Boolean(product.limited),
+    inStock: Boolean(product.inStock),
+    silhouette: product.silhouette,
+    description: product.description.trim().slice(0, 1200),
+    nose: product.nose.trim().slice(0, 300),
+    palate: product.palate.trim().slice(0, 300),
+    finish: product.finish.trim().slice(0, 300),
+    availableCities: product.availableCities.slice(0, 20),
+    primaryImage: primaryUrl,
+    imageCount: Math.min(12, images.length),
+    sortOrder: product.sortOrder ?? (isNew ? 50 : 50),
+    updatedAt: serverTimestamp(),
+  };
+
+  const productRef = doc(db, 'products', id);
+  try {
+    await setDoc(productRef, productPayload);
+  } catch (error) {
+    handleFirestoreError(error, isNew ? OperationType.CREATE : OperationType.UPDATE, `products/${id}`);
+  }
+
+  // Sync images subcollection (delete removed docs, upsert ordered gallery)
+  const imgsPath = `products/${id}/images`;
+  try {
+    const existingSnap = await getDocs(collection(db, imgsPath));
+    const batch = writeBatch(db);
+    const keepIds = new Set<string>();
+
+    images.slice(0, 10).forEach((img, idx) => {
+      const imgId = img.id && /^[a-zA-Z0-9_-]+$/.test(img.id) ? img.id : `img-${Date.now()}-${idx}`;
+      keepIds.add(imgId);
+      batch.set(doc(db, imgsPath, imgId), {
+        url: img.url.trim().slice(0, 140000),
+        alt: (img.alt || `${product.brand} ${product.name}`).slice(0, 140),
+        position: idx,
+        isPrimary: img.isPrimary || idx === 0 && !images.some((i) => i.isPrimary),
+        updatedAt: serverTimestamp(),
+      });
+    });
+
+    existingSnap.docs.forEach((d) => {
+      if (!keepIds.has(d.id)) {
+        batch.delete(d.ref);
+      }
+    });
+
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, imgsPath);
+  }
+
+  return id;
+}
+
+export async function toggleProductStock(product: SpiritProduct, nextInStock: boolean): Promise<void> {
+  const path = `products/${product.id}`;
+  try {
+    await updateDoc(doc(db, 'products', product.id), {
+      inStock: nextInStock,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteProductById(productId: string): Promise<void> {
+  const imgsPath = `products/${productId}/images`;
+  try {
+    const imgSnap = await getDocs(collection(db, imgsPath));
+    const batch = writeBatch(db);
+    imgSnap.docs.forEach((d) => batch.delete(d.ref));
+    batch.delete(doc(db, 'products', productId));
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `products/${productId}`);
+  }
+}
+
+export async function saveStoreLocation(store: Omit<StoreLocation, 'features' | 'id'> & { id?: string }): Promise<string> {
+  const id = store.id?.trim() ? slugifyId(store.id) : slugifyId(`${store.city}-${store.name}-${Date.now().toString().slice(-3)}`);
+  const payload = {
+    name: store.name.trim().slice(0, 120),
+    city: store.city.trim().slice(0, 60),
+    state: store.state.trim().slice(0, 60),
+    address: store.address.trim().slice(0, 240),
+    hours: store.hours.trim().slice(0, 80),
+    phone: store.phone.trim().slice(0, 32),
+    lat: Number(store.lat),
+    lng: Number(store.lng),
+    flagship: Boolean(store.flagship),
+    directionsUrl: store.directionsUrl.trim().slice(0, 300),
+    updatedAt: serverTimestamp(),
+  };
+  try {
+    await setDoc(doc(db, 'stores', id), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `stores/${id}`);
+  }
+  return id;
+}
+
+export async function deleteStoreById(storeId: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'stores', storeId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `stores/${storeId}`);
+  }
+}
+
+export async function saveHeroSettings(hero: HeroSettings): Promise<void> {
+  try {
+    await setDoc(doc(db, 'settings', 'hero'), {
+      eyebrow: hero.eyebrow.trim().slice(0, 80),
+      headline: hero.headline.trim().slice(0, 140),
+      subtitle: hero.subtitle.trim().slice(0, 400),
+      primaryCtaLabel: hero.primaryCtaLabel.trim().slice(0, 40),
+      secondaryCtaLabel: hero.secondaryCtaLabel.trim().slice(0, 40),
+      heroImageUrl: hero.heroImageUrl.trim().slice(0, 140000),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'settings/hero');
+  }
+}
+
+export async function saveContactSettings(contact: ContactSettings): Promise<void> {
+  try {
+    await setDoc(doc(db, 'settings', 'contact'), {
+      phone: contact.phone.trim().slice(0, 32),
+      whatsapp: (contact.whatsapp || '').trim().slice(0, 32),
+      email: contact.email.trim().slice(0, 120),
+      domain: contact.domain.trim().slice(0, 100),
+      headquarters: contact.headquarters.trim().slice(0, 240),
+      hours: contact.hours.trim().slice(0, 100),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'settings/contact');
+  }
+}
+
+export async function createReservation(input: {
+  reference: string;
+  productId: string;
+  productName: string;
+  storeName: string;
+  customerName: string;
+  phone: string;
+  quantity: number;
+}): Promise<void> {
+  const id = slugifyId(`${input.reference}-${Date.now()}`);
+  try {
+    await setDoc(doc(db, 'reservations', id), {
+      reference: input.reference.slice(0, 24),
+      productId: slugifyId(input.productId),
+      productName: input.productName.slice(0, 180),
+      storeName: input.storeName.slice(0, 140),
+      customerName: input.customerName.trim().slice(0, 100),
+      phone: input.phone.trim().slice(0, 32),
+      quantity: Math.max(1, Math.min(24, Number(input.quantity) || 1)),
+      status: 'pending',
+      createdAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `reservations/${id}`);
+  }
+}
+
+export async function fetchReservationsForAdmin(): Promise<ReservationRecord[]> {
+  try {
+    const q = query(collection(db, 'reservations'), orderBy('createdAt', 'desc'), limit(50));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => {
+      const data = d.data();
+      const ts = data.createdAt?.toDate ? data.createdAt.toDate() : null;
+      return {
+        id: d.id,
+        reference: String(data.reference || ''),
+        productId: String(data.productId || ''),
+        productName: String(data.productName || ''),
+        storeName: String(data.storeName || ''),
+        customerName: String(data.customerName || ''),
+        phone: String(data.phone || ''),
+        quantity: Number(data.quantity || 1),
+        status: (data.status as 'pending' | 'confirmed' | 'cancelled') || 'pending',
+        createdAt: ts
+          ? ts.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+          : 'Recent',
+      };
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'reservations');
+  }
+}
+
+export async function updateReservationStatus(
+  id: string,
+  status: 'pending' | 'confirmed' | 'cancelled'
+): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'reservations', id), { status });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `reservations/${id}`);
+  }
+}
+
+export async function checkIsAdminUser(uid: string, email: string | null | undefined, emailVerified: boolean): Promise<boolean> {
+  if (!emailVerified) return false;
+  if (email?.toLowerCase() === 'mrhostxs@gmail.com') return true;
+  try {
+    const snap = await getDoc(doc(db, 'admins', uid));
+    return snap.exists();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Seeds initial starter catalog, stores, hero, and contact settings into Firestore.
+ * Triggered explicitly by the admin (never automatically on mount).
+ */
+export async function seedStarterData(): Promise<void> {
+  const batch = writeBatch(db);
+
+  CATALOG.slice(0, 8).forEach((item, idx) => {
+    const primary = item.imageUrl || item.primaryImage || '';
+    batch.set(doc(db, 'products', item.id), {
+      brand: item.brand,
+      name: item.name,
+      category: item.category,
+      volume: item.volume,
+      price: item.price,
+      abv: item.abv,
+      origin: item.origin,
+      age: item.age || '',
+      limited: Boolean(item.limited),
+      inStock: item.inStock !== false,
+      silhouette: item.silhouette,
+      description: item.description,
+      nose: item.tastingNotes.nose,
+      palate: item.tastingNotes.palate,
+      finish: item.tastingNotes.finish,
+      availableCities: item.availableCities,
+      primaryImage: primary,
+      imageCount: primary ? 1 : 0,
+      sortOrder: idx + 1,
+      updatedAt: serverTimestamp(),
+    });
+  });
+
+  STORES.forEach((store) => {
+    batch.set(doc(db, 'stores', store.id), {
+      name: store.name,
+      city: store.city,
+      state: store.state,
+      address: store.address,
+      hours: store.hours,
+      phone: store.phone,
+      lat: store.lat,
+      lng: store.lng,
+      flagship: Boolean(store.flagship),
+      directionsUrl: store.directionsUrl,
+      updatedAt: serverTimestamp(),
+    });
+  });
+
+  batch.set(doc(db, 'settings', 'hero'), {
+    ...DEFAULT_HERO,
+    updatedAt: serverTimestamp(),
+  });
+
+  batch.set(doc(db, 'settings', 'contact'), {
+    ...DEFAULT_CONTACT,
+    updatedAt: serverTimestamp(),
+  });
+
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'seedStarterData');
+  }
+}

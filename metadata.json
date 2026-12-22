@@ -1,0 +1,6 @@
+{
+  "name": "SLR Spirits",
+  "description": "Curated luxury spirits, fine wines, rare single malts, and flagship cellar locations across India — slrspirits.com.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,178 @@
+import React, { useEffect, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Menu, ShoppingBag, X } from 'lucide-react';
+import { PageRoute } from '../data/catalog';
+import { BrandCrest } from './BrandCrest';
+
+interface HeaderProps {
+  currentPage: PageRoute;
+  cartCount: number;
+  onOpenCart: () => void;
+  onNavigate: (page: PageRoute) => void;
+}
+
+const NAV_ITEMS: { id: PageRoute; href: string; label: string }[] = [
+  { id: 'home', href: '/', label: 'Home' },
+  { id: 'collections', href: '/collections', label: 'Collections' },
+  { id: 'locations', href: '/locations', label: 'Store Locator' },
+  { id: 'portfolio', href: '/portfolio', label: 'Portfolio' },
+  { id: 'about', href: '/about', label: 'About' },
+];
+
+export function Header({
+  currentPage,
+  cartCount,
+  onOpenCart,
+  onNavigate,
+}: HeaderProps) {
+  const [scrolled, setScrolled] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 36);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const handleLinkClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    page: PageRoute
+  ) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
+    e.preventDefault();
+    onNavigate(page);
+    setMobileOpen(false);
+  };
+
+  return (
+    <header
+      className={`fixed inset-x-0 top-0 z-40 transition-all duration-300 ${
+        scrolled
+          ? 'border-b border-[#C9A25B]/25 bg-[#130D09]/92 backdrop-blur-md shadow-[0_12px_36px_rgba(0,0,0,0.45)]'
+          : 'border-b border-transparent bg-gradient-to-b from-[#130D09]/90 via-[#130D09]/55 to-transparent'
+      }`}
+    >
+      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 sm:px-8">
+        {/* Zone 1: Bespoke heritage crest & wordmark */}
+        <a
+          href="/"
+          onClick={(e) => handleLinkClick(e, 'home')}
+          className="flex items-center gap-3 whitespace-nowrap shrink-0 text-left focus:outline-none"
+        >
+          <BrandCrest size={48} />
+          <div className="flex flex-col leading-none">
+            <span className="font-display text-lg font-semibold tracking-[0.12em] text-[#F5EFE6]">
+              SLR Spirits
+            </span>
+            <span className="mt-1 text-[9px] font-medium uppercase tracking-[0.3em] text-[#C9A25B]">
+              Fine Cellar
+            </span>
+          </div>
+        </a>
+
+        {/* Zone 2: Crawlable primary navigation links */}
+        <nav className="hidden items-center gap-8 lg:flex" aria-label="Primary navigation">
+          {NAV_ITEMS.map((item) => {
+            const active = currentPage === item.id;
+            return (
+              <a
+                key={item.id}
+                href={item.href}
+                onClick={(e) => handleLinkClick(e, item.id)}
+                className={`relative py-1 text-xs font-medium uppercase tracking-[0.16em] whitespace-nowrap shrink-0 transition-colors ${
+                  active ? 'text-[#E3C180]' : 'text-[#E5D8C5]/85 hover:text-[#F5EFE6]'
+                }`}
+              >
+                {item.label}
+                {active && (
+                  <motion.span
+                    layoutId="slr-nav-underline"
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                    className="absolute inset-x-0 -bottom-0.5 h-[1.5px] rounded-full bg-[#C9A25B]"
+                  />
+                )}
+              </a>
+            );
+          })}
+        </nav>
+
+        {/* Zone 3: Circular glossy Bag button + glossy Contact pill + mobile trigger */}
+        <div className="flex items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={onOpenCart}
+            aria-label={`Open cellar bag (${cartCount} items)`}
+            className="slr-btn-glass relative flex h-10 w-10 cursor-pointer items-center justify-center shrink-0"
+          >
+            <ShoppingBag size={16} />
+            {cartCount > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full border border-[#F5EFE6]/50 bg-[#9E2438] px-1 text-[10px] font-bold tabular-nums text-[#F5EFE6] shadow-md">
+                {cartCount}
+              </span>
+            )}
+          </button>
+
+          <a
+            href="/contact"
+            onClick={(e) => handleLinkClick(e, 'contact')}
+            className={`hidden px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] whitespace-nowrap shrink-0 lg:inline-flex ${
+              currentPage === 'contact' ? 'slr-btn-gold' : 'slr-btn-glass'
+            }`}
+          >
+            Contact
+          </a>
+
+          <button
+            type="button"
+            onClick={() => setMobileOpen((v) => !v)}
+            className="slr-btn-glass inline-flex h-10 w-10 cursor-pointer items-center justify-center lg:hidden"
+            aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+          >
+            {mobileOpen ? <X size={18} /> : <Menu size={18} />}
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile slide-down drawer */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.24 }}
+            className="overflow-hidden border-b border-[#C9A25B]/25 bg-[#130D09]/98 lg:hidden"
+          >
+            <div className="flex flex-col gap-1 px-6 py-5">
+              {NAV_ITEMS.map((item) => {
+                const active = currentPage === item.id;
+                return (
+                  <a
+                    key={item.id}
+                    href={item.href}
+                    onClick={(e) => handleLinkClick(e, item.id)}
+                    className={`border-b border-[#C9A25B]/12 py-3 text-left text-xs font-medium uppercase tracking-[0.18em] ${
+                      active ? 'text-[#E3C180]' : 'text-[#E5D8C5]'
+                    }`}
+                  >
+                    {item.label}
+                  </a>
+                );
+              })}
+              <a
+                href="/contact"
+                onClick={(e) => handleLinkClick(e, 'contact')}
+                className="slr-btn-gold mt-4 px-5 py-3 text-center text-xs font-semibold uppercase tracking-[0.18em]"
+              >
+                Contact Concierge
+              </a>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </header>
+  );
+}

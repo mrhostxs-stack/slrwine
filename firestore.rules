@@ -1,0 +1,234 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // === PRIMITIVE HELPERS ===
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'mrhostxs@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidCategory(cat) {
+      return cat in ['WHISKEY', 'VODKA', 'GIN', 'TEQUILA', 'RUM', 'WINE', 'CHAMPAGNE', 'BRANDY', 'LIQUEUR'];
+    }
+
+    function isValidSilhouette(sil) {
+      return sil in ['whisky', 'decanter', 'vodka', 'gin', 'tequila', 'rum', 'wine', 'champagne', 'brandy', 'liqueur'];
+    }
+
+    function isValidCityList(data) {
+      return !('availableCities' in data) || (
+        data.availableCities is list &&
+        data.availableCities.size() <= 20 &&
+        (data.availableCities.size() == 0 || (data.availableCities[0] is string && data.availableCities[0].size() <= 60))
+      );
+    }
+
+    // === ENTITY VALIDATION BLUEPRINTS ===
+    function isValidProduct(data) {
+      return data.keys().hasAll(['brand', 'name', 'category', 'volume', 'price', 'abv', 'origin', 'limited', 'inStock', 'description', 'updatedAt'])
+        && data.keys().hasOnly([
+          'brand', 'name', 'category', 'volume', 'price', 'abv', 'origin',
+          'age', 'limited', 'inStock', 'silhouette', 'description',
+          'nose', 'palate', 'finish', 'availableCities',
+          'primaryImage', 'imageCount', 'sortOrder', 'updatedAt'
+        ])
+        && isValidString(data.brand, 1, 80)
+        && isValidString(data.name, 2, 140)
+        && isValidCategory(data.category)
+        && isValidString(data.volume, 2, 32)
+        && data.price is number && data.price >= 0 && data.price <= 50000000
+        && isValidString(data.abv, 1, 20)
+        && isValidString(data.origin, 2, 80)
+        && isValidOptionalString(data, 'age', 40)
+        && data.limited is bool
+        && data.inStock is bool
+        && (!('silhouette' in data) || isValidSilhouette(data.silhouette))
+        && isValidString(data.description, 4, 1200)
+        && isValidOptionalString(data, 'nose', 300)
+        && isValidOptionalString(data, 'palate', 300)
+        && isValidOptionalString(data, 'finish', 300)
+        && isValidCityList(data)
+        && isValidOptionalString(data, 'primaryImage', 140000)
+        && (!('imageCount' in data) || (data.imageCount is number && data.imageCount >= 0 && data.imageCount <= 12))
+        && (!('sortOrder' in data) || (data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 10000))
+        && data.updatedAt == request.time;
+    }
+
+    function isValidProductImage(data) {
+      return data.keys().hasAll(['url', 'position', 'isPrimary', 'updatedAt'])
+        && data.keys().hasOnly(['url', 'alt', 'position', 'isPrimary', 'updatedAt'])
+        && isValidString(data.url, 5, 140000)
+        && isValidOptionalString(data, 'alt', 140)
+        && data.position is number && data.position >= 0 && data.position <= 50
+        && data.isPrimary is bool
+        && data.updatedAt == request.time;
+    }
+
+    function isValidStore(data) {
+      return data.keys().hasAll(['name', 'city', 'state', 'address', 'hours', 'phone', 'lat', 'lng', 'flagship', 'directionsUrl', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'city', 'state', 'address', 'hours', 'phone', 'lat', 'lng', 'flagship', 'directionsUrl', 'updatedAt'])
+        && isValidString(data.name, 2, 120)
+        && isValidString(data.city, 2, 60)
+        && isValidString(data.state, 2, 60)
+        && isValidString(data.address, 4, 240)
+        && isValidString(data.hours, 2, 80)
+        && isValidString(data.phone, 6, 32)
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.flagship is bool
+        && isValidString(data.directionsUrl, 8, 300)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidHeroSettings(data) {
+      return data.keys().hasAll(['eyebrow', 'headline', 'subtitle', 'primaryCtaLabel', 'secondaryCtaLabel', 'heroImageUrl', 'updatedAt'])
+        && data.keys().hasOnly(['eyebrow', 'headline', 'subtitle', 'primaryCtaLabel', 'secondaryCtaLabel', 'heroImageUrl', 'updatedAt'])
+        && isValidString(data.eyebrow, 1, 80)
+        && isValidString(data.headline, 2, 140)
+        && isValidString(data.subtitle, 4, 400)
+        && isValidString(data.primaryCtaLabel, 2, 40)
+        && isValidString(data.secondaryCtaLabel, 2, 40)
+        && isValidString(data.heroImageUrl, 5, 140000)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidContactSettings(data) {
+      return data.keys().hasAll(['phone', 'email', 'domain', 'headquarters', 'hours', 'updatedAt'])
+        && data.keys().hasOnly(['phone', 'whatsapp', 'email', 'domain', 'headquarters', 'hours', 'updatedAt'])
+        && isValidString(data.phone, 6, 32)
+        && isValidOptionalString(data, 'whatsapp', 32)
+        && isValidString(data.email, 5, 120)
+        && isValidString(data.domain, 4, 100)
+        && isValidString(data.headquarters, 4, 240)
+        && isValidString(data.hours, 2, 100)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidReservation(data) {
+      return data.keys().hasAll(['reference', 'productId', 'productName', 'storeName', 'customerName', 'phone', 'quantity', 'status', 'createdAt'])
+        && data.keys().hasOnly(['reference', 'productId', 'productName', 'storeName', 'customerName', 'phone', 'quantity', 'status', 'createdAt'])
+        && isValidString(data.reference, 4, 24)
+        && isValidId(data.productId)
+        && isValidString(data.productName, 2, 180)
+        && isValidString(data.storeName, 2, 140)
+        && isValidString(data.customerName, 2, 100)
+        && isValidString(data.phone, 8, 32)
+        && data.quantity is number && data.quantity >= 1 && data.quantity <= 24
+        && data.status in ['pending', 'confirmed', 'cancelled'];
+    }
+
+    function isValidAdminDoc(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt'])
+        && data.keys().hasOnly(['email', 'role', 'createdAt'])
+        && isValidString(data.email, 5, 120)
+        && data.role == 'admin'
+        && data.createdAt == request.time;
+    }
+
+    // === CONNECTION HEALTH CHECK ===
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // === PUBLIC CATALOG ===
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create: if isValidId(productId) && isValidProduct(incoming()) && isAdmin();
+      allow update: if isValidId(productId) && isValidProduct(incoming()) && isAdmin();
+      allow delete: if isValidId(productId) && isAdmin();
+
+      match /images/{imageId} {
+        allow get: if isValidId(productId) && isValidId(imageId);
+        allow list: if isValidId(productId);
+        allow create: if isValidId(productId) && isValidId(imageId) && isValidProductImage(incoming()) && isAdmin()
+          && exists(/databases/$(database)/documents/products/$(productId));
+        allow update: if isValidId(productId) && isValidId(imageId) && isValidProductImage(incoming()) && isAdmin();
+        allow delete: if isValidId(productId) && isValidId(imageId) && isAdmin();
+      }
+    }
+
+    // === PHYSICAL STORES ===
+    match /stores/{storeId} {
+      allow get: if isValidId(storeId);
+      allow list: if true;
+      allow create: if isValidId(storeId) && isValidStore(incoming()) && isAdmin();
+      allow update: if isValidId(storeId) && isValidStore(incoming()) && isAdmin();
+      allow delete: if isValidId(storeId) && isAdmin();
+    }
+
+    // === SITE SETTINGS (HERO & CONTACT) ===
+    match /settings/hero {
+      allow get: if true;
+      allow create, update: if isValidHeroSettings(incoming()) && isAdmin();
+      allow delete: if false;
+    }
+
+    match /settings/contact {
+      allow get: if true;
+      allow create, update: if isValidContactSettings(incoming()) && isAdmin();
+      allow delete: if false;
+    }
+
+    // === CUSTOMER HOLD RESERVATIONS (PII STRICTLY ADMIN-ONLY FOR READ) ===
+    match /reservations/{reservationId} {
+      allow get: if isValidId(reservationId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(reservationId)
+        && isValidReservation(incoming())
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(reservationId)
+        && isValidReservation(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+        && isAdmin();
+      allow delete: if isValidId(reservationId) && isAdmin();
+    }
+
+    // === ADMIN REGISTRY ===
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) && isValidAdminDoc(incoming()) && isAdmin();
+      allow update: if false;
+      allow delete: if isValidId(uid) && isAdmin() && uid != request.auth.uid;
+    }
+  }
+}
