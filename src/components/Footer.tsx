@@ -34,7 +34,7 @@ export function Footer({
   return (
     <footer className="relative overflow-hidden border-t border-[#C9A25B]/25 bg-[#0F0A07] text-[#E5D8C5]">
       {/* Ornamental antique gold crest divider */}
-      <div className="mx-auto flex max-w-7xl items-center justify-center gap-4 px-6 pt-12 lg:px-8">
+      <div className="mx-auto flex max-w-[1440px] items-center justify-center gap-4 px-5 pt-12 sm:px-6 lg:px-10 xl:px-12 2xl:max-w-[1600px]">
         <span className="h-[1px] flex-1 bg-gradient-to-r from-transparent to-[#C9A25B]/40" />
         <span className="text-[10px] font-semibold uppercase tracking-[0.34em] text-[#C9A25B]">
           House of SLR Spirits
@@ -43,7 +43,7 @@ export function Footer({
       </div>
 
       {/* Main Footer Columns */}
-      <div className="relative z-10 mx-auto max-w-7xl px-6 pb-8 pt-12 lg:px-8">
+      <div className="relative z-10 mx-auto max-w-[1440px] px-5 pb-8 pt-12 sm:px-6 lg:px-10 xl:px-12 2xl:max-w-[1600px]">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
           {/* House identity */}
           <div className="md:col-span-4">
@@ -52,9 +52,11 @@ export function Footer({
               onClick={(e) => handleLinkClick(e, 'home')}
               className="inline-flex items-center gap-3.5 text-left"
             >
-              <BrandCrest size={56} />
+              <span className="inline-flex drop-shadow-[0_6px_18px_rgba(201,162,91,0.3)]">
+                <BrandCrest size={56} />
+              </span>
               <div>
-                <p className="font-display text-xl font-semibold tracking-[0.12em] text-[#F5EFE6]">
+                <p className="font-display text-xl font-semibold tracking-[0.14em] text-[#F5EFE6]">
                   SLR Spirits
                 </p>
                 <p className="mt-0.5 text-[10px] uppercase tracking-[0.28em] text-[#C9A25B]">
@@ -157,10 +159,10 @@ export function Footer({
               </a>
               <a
                 href={`mailto:${contact.email}`}
-                className="flex items-start gap-2.5 transition-colors hover:text-[#E3C180]"
+                className="flex min-w-0 items-start gap-2.5 transition-colors hover:text-[#E3C180]"
               >
                 <Mail size={15} className="mt-0.5 shrink-0 text-[#C9A25B]" />
-                <span>{contact.email}</span>
+                <span className="break-all">{contact.email}</span>
               </a>
               <p className="flex items-start gap-2.5">
                 <MapPin size={15} className="mt-0.5 shrink-0 text-[#C9A25B]" />
@@ -185,19 +187,19 @@ export function Footer({
           }}
         />
 
-        <div className="relative mx-auto max-w-[1440px] px-2 sm:px-6">
+        <div className="relative mx-auto w-full max-w-[1720px] px-2 sm:px-6">
           <img
             src={ASSETS.footerBottleLineup}
             alt="Full lineup of nine luxury bottles at SLR Spirits: dry gin, Bordeaux red wine, vintage Champagne, rosé wine, 18 year single malt Scotch, blanc de blancs, XO Cognac, Vintage Port, and absinthe on a dark glass shelf"
             referrerPolicy="no-referrer"
-            className="mx-auto block h-auto w-full max-w-[1280px] object-contain object-bottom"
+            className="mx-auto block h-auto w-full max-w-[1560px] object-contain object-bottom"
           />
           {/* Gentle side & top vignette melting the black studio edge cleanly into #0F0A07 */}
           <div
             className="pointer-events-none absolute inset-0"
             style={{
               background:
-                'linear-gradient(180deg, #0F0A07 0%, transparent 18%, transparent 94%, #0F0A07 100%), linear-gradient(90deg, #0F0A07 0%, transparent 6%, transparent 94%, #0F0A07 100%)',
+                'linear-gradient(180deg, #0F0A07 0%, transparent 18%, transparent 94%, #0F0A07 100%), linear-gradient(90deg, #0F0A07 0%, transparent 8%, transparent 92%, #0F0A07 100%)',
             }}
           />
         </div>
@@ -208,7 +210,7 @@ export function Footer({
 
       {/* === Warm Frosted Ivory Legal Bar (Zero Admin Link Exposed) === */}
       <div className="relative z-10 border-t border-[#C9A25B]/30 bg-gradient-to-b from-[#FAF5EE] to-[#EDE2D0] text-[#1F1713]">
-        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-3 px-6 py-4 text-xs sm:flex-row sm:items-center lg:px-8">
+        <div className="mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-3 px-4 pb-20 pt-4 text-xs sm:flex-row sm:items-center sm:px-6 sm:pb-4 lg:px-10 xl:px-12 2xl:max-w-[1600px]">
           <p className="font-medium text-[#3B2E26]">
             © {new Date().getFullYear()} SLR Spirits ({contact.domain}). All rights reserved. Enjoy responsibly · 21+ only.
           </p>

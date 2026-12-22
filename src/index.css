@@ -40,13 +40,20 @@
     color: #f5efe6;
     font-family: var(--font-sans);
     scroll-behavior: smooth;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   body {
     background-color: #130d09;
     color: #f5efe6;
-    overflow-x: hidden;
+    min-height: 100dvh;
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  a {
+    touch-action: manipulation;
   }
 
   h1,
@@ -55,6 +62,15 @@
   .font-display {
     font-family: var(--font-display);
   }
+}
+
+/* Hide scrollbars on horizontal mobile swipe strips while keeping swipe scroll */
+.slr-no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.slr-no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Deep espresso & antique gold scrollbars */

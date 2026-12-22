@@ -10,7 +10,9 @@ export type PageRoute =
   | 'cookie-policy'
   | 'terms'
   | 'disclaimer'
-  | 'responsible-drinking';
+  | 'responsible-drinking'
+  | 'product'
+  | 'checkout';
 
 export type SpiritCategory =
   | 'ALL'

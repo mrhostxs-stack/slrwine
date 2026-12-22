@@ -55,26 +55,31 @@ export function Header({
           : 'border-b border-transparent bg-gradient-to-b from-[#130D09]/90 via-[#130D09]/55 to-transparent'
       }`}
     >
-      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 sm:px-8">
+      <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-4 sm:h-20 sm:px-6 lg:px-10 xl:px-12 2xl:max-w-[1600px]">
         {/* Zone 1: Bespoke heritage crest & wordmark */}
         <a
           href="/"
           onClick={(e) => handleLinkClick(e, 'home')}
-          className="flex items-center gap-3 whitespace-nowrap shrink-0 text-left focus:outline-none"
+          className="flex shrink-0 items-center gap-2.5 whitespace-nowrap text-left focus:outline-none sm:gap-3"
         >
-          <BrandCrest size={48} />
+          <span className="inline-flex drop-shadow-[0_4px_12px_rgba(201,162,91,0.28)] sm:hidden">
+            <BrandCrest size={36} />
+          </span>
+          <span className="hidden drop-shadow-[0_4px_14px_rgba(201,162,91,0.28)] sm:inline-flex">
+            <BrandCrest size={46} />
+          </span>
           <div className="flex flex-col leading-none">
-            <span className="font-display text-lg font-semibold tracking-[0.12em] text-[#F5EFE6]">
+            <span className="font-display text-base font-semibold tracking-[0.12em] text-[#F5EFE6] sm:text-[18px] sm:tracking-[0.14em]">
               SLR Spirits
             </span>
-            <span className="mt-1 text-[9px] font-medium uppercase tracking-[0.3em] text-[#C9A25B]">
+            <span className="mt-1 text-[8px] font-medium uppercase tracking-[0.28em] text-[#C9A25B] sm:text-[9px] sm:tracking-[0.32em]">
               Fine Cellar
             </span>
           </div>
         </a>
 
         {/* Zone 2: Crawlable primary navigation links */}
-        <nav className="hidden items-center gap-8 lg:flex" aria-label="Primary navigation">
+        <nav className="hidden items-center gap-5 lg:flex xl:gap-8" aria-label="Primary navigation">
           {NAV_ITEMS.map((item) => {
             const active = currentPage === item.id;
             return (
@@ -144,7 +149,7 @@ export function Header({
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.24 }}
-            className="overflow-hidden border-b border-[#C9A25B]/25 bg-[#130D09]/98 lg:hidden"
+            className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-[#C9A25B]/25 bg-[#130D09]/98 lg:hidden"
           >
             <div className="flex flex-col gap-1 px-6 py-5">
               {NAV_ITEMS.map((item) => {

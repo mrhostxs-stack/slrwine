@@ -25,14 +25,20 @@ import {
   ContactView,
   PortfolioView,
 } from './components/PortfolioAboutViews';
-import { BottleModal } from './components/BottleModal';
 import { CartDrawer } from './components/CartDrawer';
-import { CheckoutModal } from './components/CheckoutModal';
 import { WhatsAppFab } from './components/WhatsAppFab';
 import { CookieBanner, CookieConsentChoice } from './components/CookieBanner';
 
 const CollectionsView = lazy(() =>
   import('./components/CollectionsView').then((m) => ({ default: m.CollectionsView }))
+);
+const ProductDetailView = lazy(() =>
+  import('./components/ProductDetailView').then((m) => ({
+    default: m.ProductDetailView,
+  }))
+);
+const CheckoutView = lazy(() =>
+  import('./components/CheckoutView').then((m) => ({ default: m.CheckoutView }))
 );
 const StoreLocatorView = lazy(() =>
   import('./components/StoreLocatorView').then((m) => ({ default: m.StoreLocatorView }))
@@ -61,24 +67,53 @@ const AGE_KEY = 'slr_spirits_age_verified';
 const CART_KEY = 'slr_spirits_cart_v1';
 const COOKIE_KEY = 'slr_spirits_cookie_consent';
 
-function pathToRoute(pathname: string): PageRoute {
-  const clean = pathname.replace(/\/+$/, '').toLowerCase();
-  if (clean === '/admin' || clean.startsWith('/admin/')) return 'admin';
-  if (clean === '/collections') return 'collections';
-  if (clean === '/locations' || clean === '/store-locator') return 'locations';
-  if (clean === '/portfolio' || clean === '/events') return 'portfolio';
-  if (clean === '/about') return 'about';
-  if (clean === '/contact') return 'contact';
-  if (clean === '/privacy-policy' || clean === '/privacy') return 'privacy-policy';
-  if (clean === '/cookie-policy' || clean === '/cookies') return 'cookie-policy';
-  if (clean === '/terms' || clean === '/terms-and-conditions') return 'terms';
-  if (clean === '/disclaimer') return 'disclaimer';
-  if (clean === '/responsible-drinking') return 'responsible-drinking';
-  return 'home';
+function parseLocation(pathname: string): { page: PageRoute; productId: string | null } {
+  const clean = pathname.replace(/\/+$/, '');
+  const lower = clean.toLowerCase();
+  if (lower.startsWith('/product/')) {
+    const rawId = clean.slice('/product/'.length).trim();
+    if (rawId) {
+      try {
+        return { page: 'product', productId: decodeURIComponent(rawId) };
+      } catch {
+        return { page: 'product', productId: rawId };
+      }
+    }
+    return { page: 'collections', productId: null };
+  }
+  if (lower === '/admin' || lower.startsWith('/admin/')) {
+    return { page: 'admin', productId: null };
+  }
+  if (lower === '/checkout') return { page: 'checkout', productId: null };
+  if (lower === '/collections') return { page: 'collections', productId: null };
+  if (lower === '/locations' || lower === '/store-locator') {
+    return { page: 'locations', productId: null };
+  }
+  if (lower === '/portfolio' || lower === '/events') {
+    return { page: 'portfolio', productId: null };
+  }
+  if (lower === '/about') return { page: 'about', productId: null };
+  if (lower === '/contact') return { page: 'contact', productId: null };
+  if (lower === '/privacy-policy' || lower === '/privacy') {
+    return { page: 'privacy-policy', productId: null };
+  }
+  if (lower === '/cookie-policy' || lower === '/cookies') {
+    return { page: 'cookie-policy', productId: null };
+  }
+  if (lower === '/terms' || lower === '/terms-and-conditions') {
+    return { page: 'terms', productId: null };
+  }
+  if (lower === '/disclaimer') return { page: 'disclaimer', productId: null };
+  if (lower === '/responsible-drinking') {
+    return { page: 'responsible-drinking', productId: null };
+  }
+  return { page: 'home', productId: null };
 }
 
-function routeToPath(route: PageRoute): string {
-  return route === 'home' ? '/' : `/${route}`;
+function routeToPath(route: PageRoute, productId?: string | null): string {
+  if (route === 'home') return '/';
+  if (route === 'product' && productId) return `/product/${encodeURIComponent(productId)}`;
+  return `/${route}`;
 }
 
 const PAGE_SEO: Record<
@@ -151,6 +186,18 @@ const PAGE_SEO: Record<
       'SLR Spirits promotes mindful enjoyment, strict legal drinking age verification, and safe hospitality across every gallery and private event.',
     label: 'Responsible Drinking',
   },
+  product: {
+    title: 'Fine Bottle Details | SLR Spirits',
+    description:
+      'Explore tasting notes, pack sizes, provenance, and instant WhatsApp ordering for luxury wines and spirits at SLR Spirits.',
+    label: 'Bottle',
+  },
+  checkout: {
+    title: 'Checkout | SLR Spirits',
+    description: 'Complete your bottle booking securely on SLR Spirits.',
+    label: 'Checkout',
+    noindex: true,
+  },
   admin: {
     title: 'Admin Studio | SLR Spirits',
     description: 'Private management console for SLR Spirits.',
@@ -185,8 +232,10 @@ function toAbsoluteUrl(url: string, origin: string): string {
 }
 
 export default function App() {
-  const [currentPage, setCurrentPage] = useState<PageRoute>(() =>
-    pathToRoute(window.location.pathname)
+  const [initialLoc] = useState(() => parseLocation(window.location.pathname));
+  const [currentPage, setCurrentPage] = useState<PageRoute>(initialLoc.page);
+  const [activeProductId, setActiveProductId] = useState<string | null>(
+    initialLoc.productId
   );
   const [verified, setVerified] = useState<boolean>(() => {
     try {
@@ -202,9 +251,13 @@ export default function App() {
   const [contact, setContact] = useState<ContactSettings>(DEFAULT_CONTACT);
   const [usingCloudProducts, setUsingCloudProducts] = useState(false);
 
-  const [selectedBottle, setSelectedBottle] = useState<SpiritProduct | null>(null);
   const [focusedStoreId, setFocusedStoreId] = useState<string | null>(null);
   const [collectionsCategory, setCollectionsCategory] = useState<SpiritCategory>('ALL');
+
+  const activeProduct =
+    currentPage === 'product' && activeProductId
+      ? products.find((p) => p.id === activeProductId) ?? null
+      : null;
 
   // Persistent multi-product Cart & 3-Step Booking Checkout
   const [cart, setCart] = useState<CartItem[]>(() => {
@@ -218,7 +271,10 @@ export default function App() {
     }
   });
   const [cartOpen, setCartOpen] = useState(false);
-  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [checkoutReturn, setCheckoutReturn] = useState<{
+    page: PageRoute;
+    productId: string | null;
+  }>({ page: 'collections', productId: null });
   const [checkoutDirectItems, setCheckoutDirectItems] = useState<CartItem[] | null>(
     null
   );
@@ -274,7 +330,9 @@ export default function App() {
 
   useEffect(() => {
     const onPopState = () => {
-      setCurrentPage(pathToRoute(window.location.pathname));
+      const next = parseLocation(window.location.pathname);
+      setCurrentPage(next.page);
+      setActiveProductId(next.productId);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -282,33 +340,53 @@ export default function App() {
 
   // Dynamic per-route SEO meta, canonical URL, and robots directive
   useEffect(() => {
-    const meta = PAGE_SEO[currentPage] ?? PAGE_SEO.home;
+    const baseMeta = PAGE_SEO[currentPage] ?? PAGE_SEO.home;
     const origin = window.location.origin;
-    const pathname = routeToPath(currentPage);
+    const pathname = routeToPath(currentPage, activeProductId);
     const canonicalUrl = `${origin}${pathname}`;
 
-    document.title = meta.title;
-    upsertMeta('meta[name="description"]', { name: 'description' }, meta.description);
+    const title =
+      currentPage === 'product' && activeProduct
+        ? `${activeProduct.name} | SLR Spirits`
+        : baseMeta.title;
+    const description =
+      currentPage === 'product' && activeProduct
+        ? `${activeProduct.name} (${activeProduct.volume}, ${activeProduct.abv} ABV) by ${activeProduct.brand}. ${activeProduct.description}`.slice(
+            0,
+            160
+          )
+        : baseMeta.description;
+    const ogImg =
+      currentPage === 'product' && activeProduct
+        ? activeProduct.primaryImage || activeProduct.imageUrl
+        : undefined;
+
+    document.title = title;
+    upsertMeta('meta[name="description"]', { name: 'description' }, description);
     upsertMeta(
       'meta[name="robots"]',
       { name: 'robots' },
-      meta.noindex ? 'noindex, nofollow' : 'index, follow'
+      baseMeta.noindex ? 'noindex, nofollow' : 'index, follow'
     );
-    upsertMeta('meta[property="og:title"]', { property: 'og:title' }, meta.title);
-    upsertMeta(
-      'meta[property="og:description"]',
-      { property: 'og:description' },
-      meta.description
-    );
+    upsertMeta('meta[property="og:title"]', { property: 'og:title' }, title);
+    upsertMeta('meta[property="og:description"]', { property: 'og:description' }, description);
     upsertMeta('meta[property="og:url"]', { property: 'og:url' }, canonicalUrl);
-    upsertMeta('meta[name="twitter:title"]', { name: 'twitter:title' }, meta.title);
-    upsertMeta(
-      'meta[name="twitter:description"]',
-      { name: 'twitter:description' },
-      meta.description
-    );
+    if (ogImg) {
+      upsertMeta(
+        'meta[property="og:image"]',
+        { property: 'og:image' },
+        toAbsoluteUrl(ogImg, origin)
+      );
+      upsertMeta(
+        'meta[name="twitter:image"]',
+        { name: 'twitter:image' },
+        toAbsoluteUrl(ogImg, origin)
+      );
+    }
+    upsertMeta('meta[name="twitter:title"]', { name: 'twitter:title' }, title);
+    upsertMeta('meta[name="twitter:description"]', { name: 'twitter:description' }, description);
     upsertCanonical(canonicalUrl);
-  }, [currentPage]);
+  }, [currentPage, activeProductId, activeProduct]);
 
   // Dynamic JSON-LD structured data for BreadcrumbList and live Product catalog
   useEffect(() => {
@@ -322,7 +400,7 @@ export default function App() {
 
     const origin = window.location.origin;
     const meta = PAGE_SEO[currentPage] ?? PAGE_SEO.home;
-    const currentUrl = `${origin}${routeToPath(currentPage)}`;
+    const currentUrl = `${origin}${routeToPath(currentPage, activeProductId)}`;
 
     const breadcrumbItems = [
       {
@@ -332,7 +410,22 @@ export default function App() {
         item: `${origin}/`,
       },
     ];
-    if (currentPage !== 'home') {
+    if (currentPage === 'product' && activeProduct) {
+      breadcrumbItems.push(
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: 'Collections',
+          item: `${origin}/collections`,
+        },
+        {
+          '@type': 'ListItem',
+          position: 3,
+          name: activeProduct.name,
+          item: currentUrl,
+        }
+      );
+    } else if (currentPage !== 'home') {
       breadcrumbItems.push({
         '@type': 'ListItem',
         position: 2,
@@ -348,7 +441,30 @@ export default function App() {
       },
     ];
 
-    if (
+    if (currentPage === 'product' && activeProduct) {
+      const img = activeProduct.primaryImage || activeProduct.imageUrl;
+      graph.push({
+        '@type': 'Product',
+        name: activeProduct.name,
+        brand: {
+          '@type': 'Brand',
+          name: activeProduct.brand,
+        },
+        category: activeProduct.category,
+        description: activeProduct.description,
+        ...(img ? { image: toAbsoluteUrl(img, origin) } : {}),
+        offers: {
+          '@type': 'Offer',
+          url: currentUrl,
+          priceCurrency: 'INR',
+          price: activeProduct.price,
+          availability:
+            activeProduct.inStock === false
+              ? 'https://schema.org/OutOfStock'
+              : 'https://schema.org/InStock',
+        },
+      });
+    } else if (
       products.length > 0 &&
       (currentPage === 'home' || currentPage === 'collections' || currentPage === 'portfolio')
     ) {
@@ -373,7 +489,7 @@ export default function App() {
               ...(img ? { image: toAbsoluteUrl(img, origin) } : {}),
               offers: {
                 '@type': 'Offer',
-                url: `${origin}/collections`,
+                url: `${origin}/product/${encodeURIComponent(product.id)}`,
                 priceCurrency: 'INR',
                 price: product.price,
                 availability:
@@ -421,7 +537,7 @@ export default function App() {
       '@context': 'https://schema.org',
       '@graph': graph,
     });
-  }, [currentPage, products, stores]);
+  }, [currentPage, activeProductId, activeProduct, products, stores]);
 
   const showToast = (msg: string) => {
     setCartToast(msg);
@@ -473,8 +589,21 @@ export default function App() {
     setCart((prev) => prev.filter((i) => i.key !== key));
   };
 
+  const goToCheckout = () => {
+    setCheckoutReturn({
+      page: currentPage === 'checkout' ? 'collections' : currentPage,
+      productId: activeProductId,
+    });
+    setCheckoutDirectItems(null);
+    setCartOpen(false);
+    if (window.location.pathname !== '/checkout') {
+      window.history.pushState({}, '', '/checkout');
+    }
+    setCurrentPage('checkout');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleBookNowSingle = (item: CartItem) => {
-    // Also add into cart if user wants multi-item flow, OR launch direct checkout including this item cleanly
     setCart((prev) => {
       const idx = prev.findIndex((i) => i.key === item.key);
       if (idx >= 0) {
@@ -488,15 +617,11 @@ export default function App() {
       }
       return [...prev, item];
     });
-    setCheckoutDirectItems(null);
-    setCartOpen(false);
-    setCheckoutOpen(true);
+    goToCheckout();
   };
 
   const handleProceedCartCheckout = () => {
-    setCheckoutDirectItems(null);
-    setCartOpen(false);
-    setCheckoutOpen(true);
+    goToCheckout();
   };
 
   const handleVerified = () => {
@@ -514,6 +639,9 @@ export default function App() {
       window.history.pushState({}, '', targetPath);
     }
     setCurrentPage(page);
+    if (page !== 'product') {
+      setActiveProductId(null);
+    }
     if (page !== 'locations') {
       setFocusedStoreId(null);
     }
@@ -523,8 +651,19 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleOpenProduct = (product: SpiritProduct) => {
+    const targetPath = routeToPath('product', product.id);
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({}, '', targetPath);
+    }
+    setActiveProductId(product.id);
+    setCurrentPage('product');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleBrowseCategory = (category: SpiritCategory) => {
     setCollectionsCategory(category);
+    setActiveProductId(null);
     if (window.location.pathname !== '/collections') {
       window.history.pushState({}, '', '/collections');
     }
@@ -534,6 +673,7 @@ export default function App() {
 
   const handleLocateStore = (storeId: string) => {
     setFocusedStoreId(storeId);
+    setActiveProductId(null);
     if (window.location.pathname !== '/locations') {
       window.history.pushState({}, '', '/locations');
     }
@@ -564,6 +704,46 @@ export default function App() {
   const totalCartCount = cart.reduce((sum, i) => sum + i.quantity, 0);
   const activeCheckoutItems = checkoutDirectItems ?? cart;
 
+  if (currentPage === 'checkout') {
+    return (
+      <ErrorBoundary>
+        <MotionConfig reducedMotion="user">
+          <Suspense fallback={<RouteLoadingFallback />}>
+            <CheckoutView
+              items={activeCheckoutItems}
+              contact={contact}
+              stores={stores}
+              initialEventDate={activeCheckoutItems.find((i) => i.eventDate)?.eventDate}
+              onBack={() => {
+                setCheckoutDirectItems(null);
+                if (checkoutReturn.page === 'product' && checkoutReturn.productId) {
+                  const targetPath = routeToPath('product', checkoutReturn.productId);
+                  if (window.location.pathname !== targetPath) {
+                    window.history.pushState({}, '', targetPath);
+                  }
+                  setActiveProductId(checkoutReturn.productId);
+                  setCurrentPage('product');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                } else {
+                  handleNavigate(checkoutReturn.page);
+                }
+              }}
+              onNavigate={(page) => {
+                setCheckoutDirectItems(null);
+                handleNavigate(page);
+              }}
+              onUpdateQty={handleUpdateCartQty}
+              onRemoveItem={handleRemoveCartItem}
+              onCompleteClearCart={() => {
+                if (!checkoutDirectItems) setCart([]);
+              }}
+            />
+          </Suspense>
+        </MotionConfig>
+      </ErrorBoundary>
+    );
+  }
+
   return (
     <ErrorBoundary>
       <MotionConfig reducedMotion="user">
@@ -582,7 +762,7 @@ export default function App() {
           <main>
             <AnimatePresence mode="wait">
               <motion.div
-                key={currentPage}
+                key={currentPage === 'product' ? `product-${activeProductId}` : currentPage}
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
@@ -595,7 +775,7 @@ export default function App() {
                     stores={stores}
                     onNavigate={handleNavigate}
                     onBrowseCategory={handleBrowseCategory}
-                    onSelectBottle={setSelectedBottle}
+                    onSelectBottle={handleOpenProduct}
                     onLocateStore={handleLocateStore}
                     onAddToCart={handleAddToCart}
                     onBookNow={handleBookNowSingle}
@@ -606,7 +786,21 @@ export default function App() {
                     <CollectionsView
                       products={products}
                       initialCategory={collectionsCategory}
-                      onSelectBottle={setSelectedBottle}
+                      onSelectBottle={handleOpenProduct}
+                      onAddToCart={handleAddToCart}
+                      onBookNow={handleBookNowSingle}
+                    />
+                  </Suspense>
+                )}
+                {currentPage === 'product' && (
+                  <Suspense fallback={<RouteLoadingFallback />}>
+                    <ProductDetailView
+                      product={activeProduct}
+                      allProducts={products}
+                      contact={contact}
+                      onNavigate={handleNavigate}
+                      onBrowseCategory={handleBrowseCategory}
+                      onSelectBottle={handleOpenProduct}
                       onAddToCart={handleAddToCart}
                       onBookNow={handleBookNowSingle}
                     />
@@ -624,7 +818,7 @@ export default function App() {
                 {currentPage === 'portfolio' && (
                   <PortfolioView
                     products={products}
-                    onSelectBottle={setSelectedBottle}
+                    onSelectBottle={handleOpenProduct}
                     onNavigate={handleNavigate}
                   />
                 )}
@@ -661,7 +855,7 @@ export default function App() {
           />
 
           {/* Floating glossy circular WhatsApp Enquire button */}
-          <WhatsAppFab contact={contact} />
+          <WhatsAppFab contact={contact} liftOnMobile={currentPage === 'product'} />
 
           {/* Cookie Consent Banner */}
           <CookieBanner
@@ -669,14 +863,6 @@ export default function App() {
             onChoose={handleCookieChoose}
             onClose={() => setCookieBannerVisible(false)}
             onNavigate={handleNavigate}
-          />
-
-          {/* Product Details Modal (Sizes, Add to Cart, Book Now) */}
-          <BottleModal
-            product={selectedBottle}
-            onClose={() => setSelectedBottle(null)}
-            onAddToCart={handleAddToCart}
-            onBookNow={handleBookNowSingle}
           />
 
           {/* Slide-over Multi-Product Cellar Bag */}
@@ -688,24 +874,6 @@ export default function App() {
             onRemoveItem={handleRemoveCartItem}
             onClearCart={() => setCart([])}
             onProceedToCheckout={handleProceedCartCheckout}
-          />
-
-          {/* 3-Step Review -> Details -> Pay & Send on WhatsApp Modal */}
-          <CheckoutModal
-            open={checkoutOpen}
-            items={activeCheckoutItems}
-            contact={contact}
-            stores={stores}
-            initialEventDate={activeCheckoutItems.find((i) => i.eventDate)?.eventDate}
-            onClose={() => {
-              setCheckoutOpen(false);
-              setCheckoutDirectItems(null);
-            }}
-            onUpdateQty={handleUpdateCartQty}
-            onRemoveItem={handleRemoveCartItem}
-            onCompleteClearCart={() => {
-              if (!checkoutDirectItems) setCart([]);
-            }}
           />
 
           {/* Subtle glossy add-to-bag toast */}

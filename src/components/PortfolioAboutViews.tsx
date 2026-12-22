@@ -65,13 +65,13 @@ export function PortfolioView({
     collectorBottles.length > 0 ? collectorBottles : products.slice(0, 6);
 
   return (
-    <div className="min-h-screen bg-[#130D09] pb-24 pt-32 text-[#F5EFE6]">
-      <div className="mx-auto max-w-7xl px-6 lg:px-8">
+    <div className="min-h-dvh bg-[#130D09] pb-24 pt-[clamp(5.5rem,8vw,8rem)] text-[#F5EFE6]">
+      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 xl:px-12 2xl:max-w-[1600px]">
         <div className="mx-auto max-w-3xl text-center">
           <p className="text-[11px] font-semibold uppercase tracking-[0.32em] text-[#C9A25B]">
             Rare Allocations &amp; Private Salons
           </p>
-          <h1 className="slr-gold-text mt-3 font-display text-4xl font-semibold uppercase tracking-[0.05em] sm:text-6xl">
+          <h1 className="slr-gold-text mt-3 font-display text-[clamp(1.9rem,4vw,3.85rem)] font-semibold uppercase tracking-[0.05em]">
             Our Portfolio
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-[#C9B9A3]">
@@ -243,14 +243,14 @@ export function AboutView({
   ];
 
   return (
-    <div className="min-h-screen bg-[#130D09] pb-24 pt-32 text-[#F5EFE6]">
-      <div className="mx-auto max-w-7xl px-6 lg:px-8">
+    <div className="min-h-dvh bg-[#130D09] pb-24 pt-[clamp(5.5rem,8vw,8rem)] text-[#F5EFE6]">
+      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 xl:px-12 2xl:max-w-[1600px]">
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
           <div className="lg:col-span-6">
             <p className="text-[11px] font-semibold uppercase tracking-[0.32em] text-[#B83B4E]">
               Heritage &amp; Philosophy
             </p>
-            <h1 className="slr-gold-text mt-3 font-display text-4xl font-semibold uppercase leading-[1.12] tracking-[0.04em] sm:text-6xl">
+            <h1 className="slr-gold-text mt-3 font-display text-[clamp(1.9rem,4vw,3.85rem)] font-semibold uppercase leading-[1.12] tracking-[0.04em]">
               The House of SLR Spirits
             </h1>
             <p className="mt-6 text-sm leading-relaxed text-[#C9B9A3] sm:text-base">
@@ -344,13 +344,13 @@ export function ContactView({ contact }: ContactViewProps) {
   };
 
   return (
-    <div className="min-h-screen bg-[#130D09] pb-24 pt-32 text-[#F5EFE6]">
-      <div className="mx-auto max-w-6xl px-6 lg:px-8">
+    <div className="min-h-dvh bg-[#130D09] pb-24 pt-[clamp(5.5rem,8vw,8rem)] text-[#F5EFE6]">
+      <div className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-10 xl:px-12">
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-[11px] font-semibold uppercase tracking-[0.32em] text-[#C9A25B]">
             Private Concierge
           </p>
-          <h1 className="slr-gold-text mt-3 font-display text-4xl font-semibold uppercase tracking-[0.05em] sm:text-6xl">
+          <h1 className="slr-gold-text mt-3 font-display text-[clamp(1.9rem,4vw,3.85rem)] font-semibold uppercase tracking-[0.05em]">
             Contact Us
           </h1>
           <p className="mt-4 text-sm leading-relaxed text-[#C9B9A3]">
@@ -446,7 +446,7 @@ export function ContactView({ contact }: ContactViewProps) {
                       required
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      className="w-full border border-[#C9A25B]/28 bg-[#130D09] px-4 py-3 text-sm text-[#F5EFE6] focus:border-[#E3C180] focus:outline-none"
+                      className="w-full rounded-xl border border-[#C9A25B]/28 bg-[#130D09] px-4 py-3 text-base text-[#F5EFE6] focus:border-[#E3C180] focus:outline-none sm:text-sm"
                     />
                   </div>
                   <div>
@@ -457,7 +457,7 @@ export function ContactView({ contact }: ContactViewProps) {
                       type="tel"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      className="w-full border border-[#C9A25B]/28 bg-[#130D09] px-4 py-3 text-sm tabular-nums text-[#F5EFE6] focus:border-[#E3C180] focus:outline-none"
+                      className="w-full rounded-xl border border-[#C9A25B]/28 bg-[#130D09] px-4 py-3 text-base tabular-nums text-[#F5EFE6] focus:border-[#E3C180] focus:outline-none sm:text-sm"
                     />
                   </div>
                 </div>
@@ -469,7 +469,7 @@ export function ContactView({ contact }: ContactViewProps) {
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full border border-[#C9A25B]/28 bg-[#130D09] px-4 py-3 text-sm text-[#F5EFE6] focus:border-[#E3C180] focus:outline-none"
+                    className="w-full rounded-xl border border-[#C9A25B]/28 bg-[#130D09] px-4 py-3 text-base text-[#F5EFE6] focus:border-[#E3C180] focus:outline-none sm:text-sm"
                   />
                 </div>
                 <div>
@@ -482,7 +482,7 @@ export function ContactView({ contact }: ContactViewProps) {
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder="Rare vintage requests, gifting quantities, private tasting dates..."
-                    className="w-full resize-none border border-[#C9A25B]/28 bg-[#130D09] px-4 py-3 text-sm text-[#F5EFE6] placeholder:text-[#8F7E6C] focus:border-[#E3C180] focus:outline-none"
+                    className="w-full resize-none rounded-xl border border-[#C9A25B]/28 bg-[#130D09] px-4 py-3 text-base text-[#F5EFE6] placeholder:text-[#8F7E6C] focus:border-[#E3C180] focus:outline-none sm:text-sm"
                   />
                 </div>
                 <button

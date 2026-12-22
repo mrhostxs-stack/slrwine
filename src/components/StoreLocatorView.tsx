@@ -115,25 +115,25 @@ export function StoreLocatorView({
   }, [visibleStores, activeId]);
 
   return (
-    <div className="min-h-screen bg-[#130D09] pb-24 pt-32 text-[#F5EFE6]">
-      <div className="mx-auto max-w-7xl px-6 lg:px-8">
-        <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-end">
+    <div className="min-h-dvh bg-[#130D09] pb-24 pt-[clamp(5.5rem,8vw,8rem)] text-[#F5EFE6]">
+      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 xl:px-12 2xl:max-w-[1600px]">
+        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end sm:gap-6">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-[#C9A25B]">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-[#C9A25B] sm:text-[11px] sm:tracking-[0.3em]">
               Find a Flagship Cellar
             </p>
-            <h1 className="slr-gold-text mt-3 font-display text-4xl font-semibold uppercase tracking-[0.05em] sm:text-6xl">
+            <h1 className="slr-gold-text mt-2.5 font-display text-[clamp(1.85rem,4vw,3.85rem)] font-semibold uppercase tracking-[0.04em] sm:mt-3 sm:tracking-[0.05em]">
               Store Locator
             </h1>
           </div>
-          <p className="text-xs uppercase tracking-[0.18em] text-[#B8A896]">
+          <p className="text-xs uppercase tracking-[0.16em] text-[#B8A896] sm:tracking-[0.18em]">
             Concierge Desk ·{' '}
             <span className="tabular-nums text-[#E3C180]">{contact.phone}</span>
           </p>
         </div>
 
-        {/* City filter bar */}
-        <div className="mt-10 flex flex-wrap gap-6 border-b border-[#C9A25B]/20 pb-3">
+        {/* City filter bar (swipeable on mobile) */}
+        <div className="slr-no-scrollbar mt-8 flex flex-nowrap gap-5 overflow-x-auto border-b border-[#C9A25B]/20 pb-3 sm:mt-10 sm:gap-6">
           {cities.map((c) => {
             const active = cityFilter === c;
             return (
@@ -141,7 +141,7 @@ export function StoreLocatorView({
                 key={c}
                 type="button"
                 onClick={() => setCityFilter(c)}
-                className={`cursor-pointer border-b-2 pb-2 text-xs font-semibold uppercase tracking-[0.18em] transition-colors ${
+                className={`cursor-pointer whitespace-nowrap border-b-2 pb-2 text-xs font-semibold uppercase tracking-[0.16em] transition-colors sm:tracking-[0.18em] ${
                   active
                     ? 'border-[#C9A25B] text-[#E3C180]'
                     : 'border-transparent text-[#8F7E6C] hover:text-[#F5EFE6]'
@@ -153,9 +153,9 @@ export function StoreLocatorView({
           })}
         </div>
 
-        <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
+        <div className="mt-6 grid grid-cols-1 gap-6 sm:mt-8 lg:grid-cols-12 lg:gap-8">
           {/* Directory Column */}
-          <div className="flex max-h-[580px] flex-col gap-4 overflow-y-auto pr-1 lg:col-span-5">
+          <div className="flex flex-col gap-4 pr-0 lg:col-span-5 lg:max-h-[580px] lg:overflow-y-auto lg:pr-1">
             {visibleStores.map((store) => {
               const selected = store.id === activeId;
               return (
@@ -220,8 +220,8 @@ export function StoreLocatorView({
           </div>
 
           {/* Dark Mode CartoDB Leaflet Map */}
-          <div className="slr-map relative min-h-[460px] overflow-hidden rounded-3xl border border-[#C9A25B]/30 bg-[#1A120C] lg:col-span-7">
-            <div ref={mapElRef} className="h-full min-h-[560px] w-full" />
+          <div className="slr-map relative h-[380px] overflow-hidden rounded-3xl border border-[#C9A25B]/30 bg-[#1A120C] sm:h-[480px] lg:col-span-7 lg:h-[clamp(520px,64vh,720px)]">
+            <div ref={mapElRef} className="h-full w-full" />
           </div>
         </div>
       </div>

@@ -86,7 +86,7 @@ export function AgeGate({ onVerified }: AgeGateProps) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, scale: 0.94, y: -10 }}
             transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-            className="relative z-20 mx-4 w-full max-w-xl px-8 py-12 text-center"
+            className="relative z-20 mx-3 max-h-[94dvh] w-full max-w-xl overflow-y-auto px-5 py-8 text-center sm:mx-4 sm:px-8 sm:py-12"
           >
             {/* Dark feathered backdrop so carved brass relief frames the crisp typography */}
             <div
@@ -97,19 +97,24 @@ export function AgeGate({ onVerified }: AgeGateProps) {
               }}
             />
 
-            <div className="mx-auto mb-5 flex justify-center drop-shadow-[0_6px_22px_rgba(201,162,91,0.35)]">
-              <BrandCrest size={68} />
+            <div className="mx-auto mb-4 flex justify-center drop-shadow-[0_8px_28px_rgba(201,162,91,0.38)] sm:mb-5">
+              <span className="inline-flex sm:hidden">
+                <BrandCrest size={58} />
+              </span>
+              <span className="hidden sm:inline-flex">
+                <BrandCrest size={72} />
+              </span>
             </div>
 
-            <p className="text-[11px] font-semibold uppercase tracking-[0.32em] text-[#E3C180]">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-[#E3C180] sm:text-[11px] sm:tracking-[0.32em]">
               SLR Spirits · Private Cellar
             </p>
 
-            <h1 className="mt-4 font-display text-3xl font-semibold uppercase leading-[1.18] tracking-[0.06em] text-[#F5EFE6] drop-shadow-[0_4px_24px_rgba(0,0,0,0.85)] sm:text-5xl">
+            <h1 className="mt-3 font-display text-[clamp(1.55rem,3.4vw,3.1rem)] font-semibold uppercase leading-[1.18] tracking-[0.04em] text-[#F5EFE6] drop-shadow-[0_4px_24px_rgba(0,0,0,0.85)] sm:mt-4 sm:tracking-[0.06em]">
               Are You of Legal Drinking Age?
             </h1>
 
-            <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-[#E5D8C5]">
+            <p className="mx-auto mt-3 max-w-md text-xs leading-relaxed text-[#E5D8C5] sm:mt-4 sm:text-sm">
               Enter a world of rare single malts, grand cru wines, and artisanal spirits reserved for guests of legal age.
             </p>
 
