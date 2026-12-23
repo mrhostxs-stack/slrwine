@@ -1,4 +1,5 @@
-import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { User, onAuthStateChanged, signInWithPopup } from 'firebase/auth';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { Check } from 'lucide-react';
 import {
@@ -12,9 +13,19 @@ import {
   SpiritCategory,
   SpiritProduct,
   StoreLocation,
+  UserProfile,
+  WishlistItem,
 } from './data/catalog';
 import { CartItem } from './lib/cart';
-import { fetchStorefrontData } from './lib/dataService';
+import { auth, googleProvider } from './lib/firebase';
+import {
+  addWishlistItem,
+  ensureUserProfile,
+  fetchStorefrontData,
+  fetchUserProfile,
+  fetchWishlistForUser,
+  removeWishlistItem,
+} from './lib/dataService';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AgeGate } from './components/AgeGate';
 import { Header } from './components/Header';
@@ -48,6 +59,9 @@ const AdminStudio = lazy(() =>
 );
 const LegalView = lazy(() =>
   import('./components/LegalViews').then((m) => ({ default: m.LegalView }))
+);
+const AccountView = lazy(() =>
+  import('./components/AccountView').then((m) => ({ default: m.AccountView }))
 );
 
 function RouteLoadingFallback() {
@@ -83,6 +97,9 @@ function parseLocation(pathname: string): { page: PageRoute; productId: string |
   }
   if (lower === '/admin' || lower.startsWith('/admin/')) {
     return { page: 'admin', productId: null };
+  }
+  if (lower === '/account' || lower === '/profile') {
+    return { page: 'account', productId: null };
   }
   if (lower === '/checkout') return { page: 'checkout', productId: null };
   if (lower === '/collections') return { page: 'collections', productId: null };
@@ -198,6 +215,12 @@ const PAGE_SEO: Record<
     label: 'Checkout',
     noindex: true,
   },
+  account: {
+    title: 'My Account | SLR Spirits',
+    description: 'Manage your delivery profile, saved wishlist bottles, and booking history on SLR Spirits.',
+    label: 'My Account',
+    noindex: true,
+  },
   admin: {
     title: 'Admin Studio | SLR Spirits',
     description: 'Private management console for SLR Spirits.',
@@ -278,7 +301,41 @@ export default function App() {
   const [checkoutDirectItems, setCheckoutDirectItems] = useState<CartItem[] | null>(
     null
   );
-  const [cartToast, setCartToast] = useState<string | null>(null);
+  const [cartToast, setCartToast] = useState<{
+    text: string;
+    actionLabel: string;
+    action: () => void;
+  } | null>(null);
+
+  // Global client authentication, saved profile & wishlist
+  const [authReady, setAuthReady] = useState(false);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [wishlist, setWishlist] = useState<WishlistItem[]>([]);
+
+  const wishlistIds = useMemo(
+    () => new Set(wishlist.map((w) => w.productId)),
+    [wishlist]
+  );
+
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, async (u) => {
+      setCurrentUser(u);
+      setAuthReady(true);
+      if (u) {
+        const [profile, items] = await Promise.all([
+          fetchUserProfile(u.uid),
+          fetchWishlistForUser(u.uid),
+        ]);
+        setUserProfile(profile);
+        setWishlist(items);
+      } else {
+        setUserProfile(null);
+        setWishlist([]);
+      }
+    });
+    return unsub;
+  }, []);
   const [cookieChoice, setCookieChoice] = useState<CookieConsentChoice>(() => {
     try {
       const saved = localStorage.getItem(COOKIE_KEY);
@@ -393,7 +450,7 @@ export default function App() {
     const scriptId = 'slr-dynamic-jsonld';
     const existing = document.getElementById(scriptId);
 
-    if (currentPage === 'admin') {
+    if (currentPage === 'admin' || currentPage === 'account') {
       existing?.remove();
       return;
     }
@@ -539,11 +596,74 @@ export default function App() {
     });
   }, [currentPage, activeProductId, activeProduct, products, stores]);
 
-  const showToast = (msg: string) => {
-    setCartToast(msg);
+  const showToast = (text: string, actionLabel = 'View Bag', action?: () => void) => {
+    const payload = {
+      text,
+      actionLabel,
+      action: action || (() => setCartOpen(true)),
+    };
+    setCartToast(payload);
     window.setTimeout(() => {
-      setCartToast((curr) => (curr === msg ? null : curr));
-    }, 2400);
+      setCartToast((curr) => (curr === payload ? null : curr));
+    }, 2800);
+  };
+
+  const handleClientGoogleSignIn = async () => {
+    const cred = await signInWithPopup(auth, googleProvider);
+    const profile = await ensureUserProfile(cred.user);
+    setUserProfile(profile);
+    const items = await fetchWishlistForUser(cred.user.uid);
+    setWishlist(items);
+    showToast(`Signed in as ${profile.displayName || cred.user.email}`, 'My Account', () => {
+      handleNavigate('account');
+    });
+  };
+
+  const handleRemoveWishlist = async (productId: string) => {
+    if (!currentUser) return;
+    setWishlist((prev) => prev.filter((w) => w.productId !== productId));
+    try {
+      await removeWishlistItem(currentUser.uid, productId);
+      showToast('Removed from wishlist', 'View', () => handleNavigate('account'));
+    } catch {
+      const refreshed = await fetchWishlistForUser(currentUser.uid);
+      setWishlist(refreshed);
+    }
+  };
+
+  const handleToggleWishlist = async (product: SpiritProduct) => {
+    if (!currentUser) {
+      showToast('Sign in with Google to save favorites', 'Sign in', () => {
+        handleNavigate('account');
+      });
+      return;
+    }
+    if (wishlistIds.has(product.id)) {
+      await handleRemoveWishlist(product.id);
+      return;
+    }
+    const optimistic: WishlistItem = {
+      productId: product.id,
+      brand: product.brand,
+      name: product.name,
+      volume: product.volume,
+      price: product.price,
+      imageUrl: product.imageUrl || product.primaryImage,
+      addedAt: 'Just now',
+    };
+    setWishlist((prev) => [optimistic, ...prev]);
+    try {
+      const saved = await addWishlistItem(currentUser, product);
+      setWishlist((prev) => [
+        saved,
+        ...prev.filter((w) => w.productId !== saved.productId),
+      ]);
+      showToast(`Saved ${product.name} to wishlist`, 'Wishlist', () => {
+        handleNavigate('account');
+      });
+    } catch {
+      setWishlist((prev) => prev.filter((w) => w.productId !== product.id));
+    }
   };
 
   const handleAddToCart = (incoming: CartItem) => {
@@ -694,6 +814,7 @@ export default function App() {
               usingCloudProducts={usingCloudProducts}
               onRefreshStorefront={refreshStorefront}
               onExitAdmin={() => handleNavigate('home')}
+              onOpenAccount={() => handleNavigate('account')}
             />
           </Suspense>
         </MotionConfig>
@@ -714,6 +835,9 @@ export default function App() {
               contact={contact}
               stores={stores}
               initialEventDate={activeCheckoutItems.find((i) => i.eventDate)?.eventDate}
+              currentUser={currentUser}
+              userProfile={userProfile}
+              onGoogleSignIn={handleClientGoogleSignIn}
               onBack={() => {
                 setCheckoutDirectItems(null);
                 if (checkoutReturn.page === 'product' && checkoutReturn.productId) {
@@ -755,6 +879,9 @@ export default function App() {
           <Header
             currentPage={currentPage}
             cartCount={totalCartCount}
+            userName={userProfile?.displayName || currentUser?.displayName || null}
+            userEmail={currentUser?.email || null}
+            userPhoto={currentUser?.photoURL || null}
             onOpenCart={() => setCartOpen(true)}
             onNavigate={handleNavigate}
           />
@@ -786,6 +913,8 @@ export default function App() {
                     <CollectionsView
                       products={products}
                       initialCategory={collectionsCategory}
+                      wishlistIds={wishlistIds}
+                      onToggleWishlist={(p) => void handleToggleWishlist(p)}
                       onSelectBottle={handleOpenProduct}
                       onAddToCart={handleAddToCart}
                       onBookNow={handleBookNowSingle}
@@ -798,11 +927,31 @@ export default function App() {
                       product={activeProduct}
                       allProducts={products}
                       contact={contact}
+                      isWishlisted={Boolean(activeProduct && wishlistIds.has(activeProduct.id))}
+                      onToggleWishlist={(p) => void handleToggleWishlist(p)}
                       onNavigate={handleNavigate}
                       onBrowseCategory={handleBrowseCategory}
                       onSelectBottle={handleOpenProduct}
                       onAddToCart={handleAddToCart}
                       onBookNow={handleBookNowSingle}
+                    />
+                  </Suspense>
+                )}
+                {currentPage === 'account' && (
+                  <Suspense fallback={<RouteLoadingFallback />}>
+                    <AccountView
+                      currentUser={currentUser}
+                      authReady={authReady}
+                      userProfile={userProfile}
+                      wishlist={wishlist}
+                      products={products}
+                      stores={stores}
+                      onGoogleSignIn={handleClientGoogleSignIn}
+                      onProfileUpdated={setUserProfile}
+                      onRemoveWishlist={handleRemoveWishlist}
+                      onAddToCart={handleAddToCart}
+                      onSelectBottle={handleOpenProduct}
+                      onNavigate={handleNavigate}
                     />
                   </Suspense>
                 )}
@@ -886,16 +1035,17 @@ export default function App() {
                 className="fixed bottom-24 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border border-[#C9A25B]/55 bg-[#1D140E]/95 px-5 py-2.5 text-xs font-semibold text-[#F5EFE6] shadow-[0_14px_34px_rgba(0,0,0,0.65)] backdrop-blur-md"
               >
                 <Check size={14} className="text-[#5EF097]" />
-                <span>{cartToast}</span>
+                <span>{cartToast.text}</span>
                 <button
                   type="button"
                   onClick={() => {
+                    const fn = cartToast.action;
                     setCartToast(null);
-                    setCartOpen(true);
+                    fn();
                   }}
                   className="ml-1 cursor-pointer text-[#E3C180] underline underline-offset-4 hover:text-[#F5EFE6]"
                 >
-                  View Bag
+                  {cartToast.actionLabel}
                 </button>
               </motion.div>
             )}

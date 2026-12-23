@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { User } from 'firebase/auth';
 import {
   ArrowLeft,
   ArrowRight,
@@ -17,8 +18,15 @@ import {
   Smartphone,
   Trash2,
   Truck,
+  User as UserIcon,
 } from 'lucide-react';
-import { ContactSettings, PageRoute, StoreLocation, formatINR } from '../data/catalog';
+import {
+  ContactSettings,
+  PageRoute,
+  StoreLocation,
+  UserProfile,
+  formatINR,
+} from '../data/catalog';
 import {
   CartItem,
   buildBookingMessage,
@@ -35,6 +43,9 @@ interface CheckoutViewProps {
   contact: ContactSettings;
   stores: StoreLocation[];
   initialEventDate?: string;
+  currentUser?: User | null;
+  userProfile?: UserProfile | null;
+  onGoogleSignIn?: () => Promise<void>;
   onBack: () => void;
   onNavigate: (page: PageRoute) => void;
   onUpdateQty: (key: string, nextQty: number) => void;
@@ -49,6 +60,9 @@ export function CheckoutView({
   contact,
   stores,
   initialEventDate,
+  currentUser,
+  userProfile,
+  onGoogleSignIn,
   onBack,
   onNavigate,
   onUpdateQty,
@@ -56,6 +70,8 @@ export function CheckoutView({
   onCompleteClearCart,
 }: CheckoutViewProps) {
   const [step, setStep] = useState<CheckoutStep>(1);
+  const autoFilledRef = useRef(false);
+  const [bannerSigningIn, setBannerSigningIn] = useState(false);
   const [customerName, setCustomerName] = useState('');
   const [phone, setPhone] = useState('');
   const [eventDate, setEventDate] = useState(initialEventDate || isoOffsetDate(0));
@@ -78,6 +94,22 @@ export function CheckoutView({
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [step]);
+
+  // Auto-fill checkout fields once from saved Google client profile without overwriting user edits
+  useEffect(() => {
+    if (autoFilledRef.current) return;
+    if (!userProfile && !currentUser) return;
+    if (userProfile) {
+      if (!customerName && userProfile.displayName) setCustomerName(userProfile.displayName);
+      if (!phone && userProfile.phone) setPhone(userProfile.phone);
+      if (userProfile.city) setArea(userProfile.city);
+      if (!address && userProfile.address) setAddress(userProfile.address);
+      if (userProfile.paymentMode) setPaymentMode(userProfile.paymentMode);
+      autoFilledRef.current = true;
+    } else if (currentUser?.displayName && !customerName) {
+      setCustomerName(currentUser.displayName);
+    }
+  }, [userProfile, currentUser, customerName, phone, address]);
 
   const areas = useMemo(() => {
     const set = new Set(stores.map((s) => s.city).filter(Boolean));
@@ -164,6 +196,7 @@ export function CheckoutView({
         customerName: customerName.trim(),
         phone: phone.trim(),
         quantity: Math.min(24, totalUnits),
+        userId: currentUser?.uid,
       });
     } catch {
       console.warn('Could not mirror WhatsApp booking to cloud database.');
@@ -598,9 +631,41 @@ export function CheckoutView({
                       Delivery details
                     </h1>
                     <p className="mt-1 text-xs text-[#B8A896]">
-                      Where and when should we arrange delivery or pickup?
+                      {currentUser
+                        ? 'Your saved account details are pre-filled below. You can edit them for this order.'
+                        : 'Check out instantly as a guest, or sign in with Google to auto-fill & track orders.'}
                     </p>
                   </div>
+
+                  {!currentUser && onGoogleSignIn && (
+                    <div className="mt-5 flex flex-col items-start justify-between gap-3 rounded-2xl border border-[#C9A25B]/28 bg-[#130D09] px-4 py-3.5 sm:flex-row sm:items-center">
+                      <div className="flex items-center gap-3 text-xs text-[#D3C4B1]">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#C9A25B]/35 bg-[#1E150F] text-[#E3C180]">
+                          <UserIcon size={14} />
+                        </span>
+                        <span>
+                          Optional: <strong className="text-[#F5EFE6]">Sign in with Google</strong> to auto-fill your saved address &amp; view order history.
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={bannerSigningIn}
+                        onClick={async () => {
+                          setBannerSigningIn(true);
+                          try {
+                            await onGoogleSignIn();
+                          } catch {
+                            // Keep guest checkout flowing smoothly if popup closed
+                          } finally {
+                            setBannerSigningIn(false);
+                          }
+                        }}
+                        className="shrink-0 cursor-pointer rounded-full border border-[#E3C180] bg-[#FAF5EE] px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#130D09] hover:bg-white disabled:opacity-60"
+                      >
+                        {bannerSigningIn ? 'Connecting...' : 'Continue with Google'}
+                      </button>
+                    </div>
+                  )}
 
                   <div className="mt-6 space-y-5">
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

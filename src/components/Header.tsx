@@ -1,12 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, ShoppingBag, X } from 'lucide-react';
+import { Menu, ShoppingBag, User as UserIcon, X } from 'lucide-react';
 import { PageRoute } from '../data/catalog';
 import { BrandCrest } from './BrandCrest';
 
 interface HeaderProps {
   currentPage: PageRoute;
   cartCount: number;
+  userName?: string | null;
+  userEmail?: string | null;
+  userPhoto?: string | null;
   onOpenCart: () => void;
   onNavigate: (page: PageRoute) => void;
 }
@@ -22,6 +25,9 @@ const NAV_ITEMS: { id: PageRoute; href: string; label: string }[] = [
 export function Header({
   currentPage,
   cartCount,
+  userName,
+  userEmail,
+  userPhoto,
   onOpenCart,
   onNavigate,
 }: HeaderProps) {
@@ -104,21 +110,52 @@ export function Header({
           })}
         </nav>
 
-        {/* Zone 3: Circular glossy Bag button + glossy Contact pill + mobile trigger */}
-        <div className="flex items-center gap-2.5 shrink-0">
-          <button
-            type="button"
-            onClick={onOpenCart}
-            aria-label={`Open cellar bag (${cartCount} items)`}
-            className="slr-btn-glass relative flex h-10 w-10 cursor-pointer items-center justify-center shrink-0"
+        {/* Zone 3: Circular glossy Account button + Bag button (unclipped badge) + Contact pill + mobile trigger */}
+        <div className="flex items-center gap-2 shrink-0 sm:gap-2.5">
+          <a
+            href="/account"
+            onClick={(e) => handleLinkClick(e, 'account')}
+            aria-label={userEmail ? 'Open my account' : 'Sign in or manage account'}
+            className={`relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full transition-all ${
+              currentPage === 'account'
+                ? 'slr-btn-gold'
+                : 'slr-btn-glass'
+            }`}
           >
-            <ShoppingBag size={16} />
+            {userPhoto ? (
+              <img
+                src={userPhoto}
+                alt={userName || 'Account'}
+                referrerPolicy="no-referrer"
+                className="h-full w-full rounded-full object-cover"
+              />
+            ) : userName ? (
+              <span className="text-[11px] font-bold uppercase tracking-wide">
+                {userName.trim().slice(0, 1)}
+              </span>
+            ) : (
+              <UserIcon size={16} />
+            )}
+          </a>
+
+          <div className="relative inline-flex shrink-0">
+            <button
+              type="button"
+              onClick={onOpenCart}
+              aria-label={`Open cellar bag (${cartCount} items)`}
+              className="slr-btn-glass flex h-10 w-10 cursor-pointer items-center justify-center shrink-0"
+            >
+              <ShoppingBag size={16} />
+            </button>
             {cartCount > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full border border-[#F5EFE6]/50 bg-[#9E2438] px-1 text-[10px] font-bold tabular-nums text-[#F5EFE6] shadow-md">
-                {cartCount}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-1.5 -top-1.5 z-10 flex h-5 min-w-[20px] items-center justify-center rounded-full border border-[#F0D7A2]/80 bg-gradient-to-b from-[#C72D46] to-[#7F1426] px-1 text-[10px] font-bold leading-none tabular-nums text-[#FFF9F2] shadow-[0_3px_10px_rgba(0,0,0,0.65)]"
+              >
+                {cartCount > 99 ? '99+' : cartCount}
               </span>
             )}
-          </button>
+          </div>
 
           <a
             href="/contact"
@@ -167,6 +204,15 @@ export function Header({
                   </a>
                 );
               })}
+              <a
+                href="/account"
+                onClick={(e) => handleLinkClick(e, 'account')}
+                className={`border-b border-[#C9A25B]/12 py-3 text-left text-xs font-medium uppercase tracking-[0.18em] ${
+                  currentPage === 'account' ? 'text-[#E3C180]' : 'text-[#E5D8C5]'
+                }`}
+              >
+                {userEmail ? 'My Account' : 'Sign In / Account'}
+              </a>
               <a
                 href="/contact"
                 onClick={(e) => handleLinkClick(e, 'contact')}

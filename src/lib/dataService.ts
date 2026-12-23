@@ -10,9 +10,12 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
+  where,
   writeBatch,
 } from 'firebase/firestore';
+import type { User } from 'firebase/auth';
 import {
+  AdminUserRecord,
   BottleSilhouette,
   CATALOG,
   ContactSettings,
@@ -25,6 +28,8 @@ import {
   SpiritProduct,
   STORES,
   StoreLocation,
+  UserProfile,
+  WishlistItem,
   slugifyId,
 } from '../data/catalog';
 import {
@@ -386,22 +391,64 @@ export async function createReservation(input: {
   customerName: string;
   phone: string;
   quantity: number;
+  userId?: string;
 }): Promise<void> {
   const id = slugifyId(`${input.reference}-${Date.now()}`);
+  const payload: Record<string, unknown> = {
+    reference: input.reference.slice(0, 24),
+    productId: slugifyId(input.productId),
+    productName: input.productName.slice(0, 180),
+    storeName: input.storeName.slice(0, 140),
+    customerName: input.customerName.trim().slice(0, 100),
+    phone: input.phone.trim().slice(0, 32),
+    quantity: Math.max(1, Math.min(24, Number(input.quantity) || 1)),
+    status: 'pending',
+    createdAt: serverTimestamp(),
+  };
+  if (input.userId && /^[a-zA-Z0-9_-]+$/.test(input.userId)) {
+    payload.userId = input.userId;
+  }
   try {
-    await setDoc(doc(db, 'reservations', id), {
-      reference: input.reference.slice(0, 24),
-      productId: slugifyId(input.productId),
-      productName: input.productName.slice(0, 180),
-      storeName: input.storeName.slice(0, 140),
-      customerName: input.customerName.trim().slice(0, 100),
-      phone: input.phone.trim().slice(0, 32),
-      quantity: Math.max(1, Math.min(24, Number(input.quantity) || 1)),
-      status: 'pending',
-      createdAt: serverTimestamp(),
-    });
+    await setDoc(doc(db, 'reservations', id), payload);
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, `reservations/${id}`);
+  }
+}
+
+export async function fetchOrdersForUser(uid: string): Promise<ReservationRecord[]> {
+  try {
+    const q = query(
+      collection(db, 'reservations'),
+      where('userId', '==', uid),
+      limit(50)
+    );
+    const snap = await getDocs(q);
+    const rows = snap.docs.map((d) => {
+      const data = d.data();
+      const ts = data.createdAt?.toDate ? data.createdAt.toDate() : null;
+      return {
+        sortMs: ts ? ts.getTime() : 0,
+        record: {
+          id: d.id,
+          reference: String(data.reference || ''),
+          productId: String(data.productId || ''),
+          productName: String(data.productName || ''),
+          storeName: String(data.storeName || ''),
+          customerName: String(data.customerName || ''),
+          phone: String(data.phone || ''),
+          quantity: Number(data.quantity || 1),
+          status: (data.status as 'pending' | 'confirmed' | 'cancelled') || 'pending',
+          userId: data.userId ? String(data.userId) : undefined,
+          createdAt: ts
+            ? ts.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+            : 'Recent',
+        } as ReservationRecord,
+      };
+    });
+    rows.sort((a, b) => b.sortMs - a.sortMs);
+    return rows.map((r) => r.record);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'reservations');
   }
 }
 
@@ -422,6 +469,7 @@ export async function fetchReservationsForAdmin(): Promise<ReservationRecord[]> 
         phone: String(data.phone || ''),
         quantity: Number(data.quantity || 1),
         status: (data.status as 'pending' | 'confirmed' | 'cancelled') || 'pending',
+        userId: data.userId ? String(data.userId) : undefined,
         createdAt: ts
           ? ts.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
           : 'Recent',
@@ -443,9 +491,268 @@ export async function updateReservationStatus(
   }
 }
 
+export async function ensureUserProfile(user: User): Promise<UserProfile> {
+  const ref = doc(db, 'users', user.uid);
+  try {
+    const snap = await getDoc(ref);
+    if (snap.exists()) {
+      const d = snap.data();
+      return {
+        uid: user.uid,
+        displayName: String(d.displayName || user.displayName || 'SLR Guest'),
+        email: String(d.email || user.email || ''),
+        phone: String(d.phone || ''),
+        city: String(d.city || ''),
+        address: String(d.address || ''),
+        paymentMode: d.paymentMode === 'upi' ? 'upi' : 'cod',
+        photoURL: d.photoURL ? String(d.photoURL) : user.photoURL || undefined,
+      };
+    }
+
+    const email = (user.email || '').trim().slice(0, 120);
+    const displayName = (user.displayName || email.split('@')[0] || 'SLR Guest').trim().slice(0, 100);
+    const photoURL = (user.photoURL || '').trim().slice(0, 500);
+    const payload: Record<string, unknown> = {
+      displayName,
+      email,
+      phone: '',
+      city: '',
+      address: '',
+      paymentMode: 'cod',
+      updatedAt: serverTimestamp(),
+    };
+    if (photoURL) payload.photoURL = photoURL;
+    await setDoc(ref, payload);
+    return {
+      uid: user.uid,
+      displayName,
+      email,
+      phone: '',
+      city: '',
+      address: '',
+      paymentMode: 'cod',
+      photoURL: photoURL || undefined,
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `users/${user.uid}`);
+  }
+}
+
+export async function fetchUserProfile(uid: string): Promise<UserProfile | null> {
+  try {
+    const snap = await getDoc(doc(db, 'users', uid));
+    if (!snap.exists()) return null;
+    const d = snap.data();
+    return {
+      uid,
+      displayName: String(d.displayName || ''),
+      email: String(d.email || ''),
+      phone: String(d.phone || ''),
+      city: String(d.city || ''),
+      address: String(d.address || ''),
+      paymentMode: d.paymentMode === 'upi' ? 'upi' : 'cod',
+      photoURL: d.photoURL ? String(d.photoURL) : undefined,
+    };
+  } catch (error) {
+    console.warn('Could not fetch user profile:', error);
+    return null;
+  }
+}
+
+export async function saveUserProfile(
+  user: User,
+  data: {
+    displayName: string;
+    phone: string;
+    city: string;
+    address: string;
+    paymentMode: 'cod' | 'upi';
+  }
+): Promise<UserProfile> {
+  const ref = doc(db, 'users', user.uid);
+  const displayName = (data.displayName || user.displayName || 'SLR Guest').trim().slice(0, 100);
+  const phone = data.phone.trim().slice(0, 32);
+  const city = data.city.trim().slice(0, 60);
+  const address = data.address.trim().slice(0, 240);
+  const paymentMode = data.paymentMode === 'upi' ? 'upi' : 'cod';
+  const photoURL = (user.photoURL || '').trim().slice(0, 500);
+
+  try {
+    const snap = await getDoc(ref);
+    if (snap.exists()) {
+      const updatePayload: Record<string, unknown> = {
+        displayName,
+        phone,
+        city,
+        address,
+        paymentMode,
+        updatedAt: serverTimestamp(),
+      };
+      if (photoURL) updatePayload.photoURL = photoURL;
+      await updateDoc(ref, updatePayload);
+      return {
+        uid: user.uid,
+        displayName,
+        email: String(snap.data().email || user.email || ''),
+        phone,
+        city,
+        address,
+        paymentMode,
+        photoURL: photoURL || undefined,
+      };
+    }
+
+    const email = (user.email || '').trim().slice(0, 120);
+    const createPayload: Record<string, unknown> = {
+      displayName,
+      email,
+      phone,
+      city,
+      address,
+      paymentMode,
+      updatedAt: serverTimestamp(),
+    };
+    if (photoURL) createPayload.photoURL = photoURL;
+    await setDoc(ref, createPayload);
+    return {
+      uid: user.uid,
+      displayName,
+      email,
+      phone,
+      city,
+      address,
+      paymentMode,
+      photoURL: photoURL || undefined,
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `users/${user.uid}`);
+  }
+}
+
+export async function fetchWishlistForUser(uid: string): Promise<WishlistItem[]> {
+  const path = `users/${uid}/wishlist`;
+  try {
+    const q = query(collection(db, path), limit(100));
+    const snap = await getDocs(q);
+    const rows = snap.docs.map((d) => {
+      const data = d.data();
+      const ts = data.addedAt?.toDate ? data.addedAt.toDate() : null;
+      return {
+        sortMs: ts ? ts.getTime() : 0,
+        item: {
+          productId: String(data.productId || d.id),
+          brand: String(data.brand || 'SLR HOUSE'),
+          name: String(data.name || ''),
+          volume: String(data.volume || '750ml'),
+          price: Number(data.price || 0),
+          imageUrl: data.imageUrl ? String(data.imageUrl) : undefined,
+          addedAt: ts
+            ? ts.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+            : undefined,
+        } as WishlistItem,
+      };
+    });
+    rows.sort((a, b) => b.sortMs - a.sortMs);
+    return rows.map((r) => r.item);
+  } catch (error) {
+    console.warn('Could not fetch wishlist:', error);
+    return [];
+  }
+}
+
+export async function addWishlistItem(user: User, product: SpiritProduct): Promise<WishlistItem> {
+  const safeProductId = slugifyId(product.id);
+  const path = `users/${user.uid}/wishlist/${safeProductId}`;
+  // Master-gate rule checks parent /users/{uid} doc exists before creating wishlist doc
+  await ensureUserProfile(user);
+  const imageUrl = (product.imageUrl || product.primaryImage || '').trim().slice(0, 140000);
+  const payload: Record<string, unknown> = {
+    productId: safeProductId,
+    brand: product.brand.trim().slice(0, 80),
+    name: product.name.trim().slice(0, 140),
+    volume: product.volume.trim().slice(0, 32),
+    price: Math.max(0, Math.min(50000000, Number(product.price) || 0)),
+    addedAt: serverTimestamp(),
+  };
+  if (imageUrl) payload.imageUrl = imageUrl;
+
+  try {
+    await setDoc(doc(db, 'users', user.uid, 'wishlist', safeProductId), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+
+  return {
+    productId: safeProductId,
+    brand: product.brand,
+    name: product.name,
+    volume: product.volume,
+    price: product.price,
+    imageUrl: imageUrl || undefined,
+    addedAt: 'Just now',
+  };
+}
+
+export async function removeWishlistItem(uid: string, productId: string): Promise<void> {
+  const safeProductId = slugifyId(productId);
+  try {
+    await deleteDoc(doc(db, 'users', uid, 'wishlist', safeProductId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `users/${uid}/wishlist/${safeProductId}`);
+  }
+}
+
+export async function fetchAdminsForOwner(): Promise<AdminUserRecord[]> {
+  try {
+    const q = query(collection(db, 'admins'), limit(50));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => {
+      const data = d.data();
+      const ts = data.createdAt?.toDate ? data.createdAt.toDate() : null;
+      return {
+        uid: d.id,
+        email: String(data.email || ''),
+        role: 'admin',
+        createdAt: ts
+          ? ts.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+          : 'Active',
+      };
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'admins');
+  }
+}
+
+export async function addAdminRecord(uid: string, email: string): Promise<void> {
+  const cleanUid = uid.trim();
+  const cleanEmail = email.trim().toLowerCase().slice(0, 120);
+  if (!/^[a-zA-Z0-9_-]{4,128}$/.test(cleanUid)) {
+    throw new Error('Enter a valid Firebase User UID.');
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    throw new Error('Enter a valid admin email address.');
+  }
+  try {
+    await setDoc(doc(db, 'admins', cleanUid), {
+      email: cleanEmail,
+      role: 'admin',
+      createdAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `admins/${cleanUid}`);
+  }
+}
+
+export async function removeAdminRecord(uid: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'admins', uid));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `admins/${uid}`);
+  }
+}
+
 export async function checkIsAdminUser(uid: string, email: string | null | undefined, emailVerified: boolean): Promise<boolean> {
-  if (!emailVerified) return false;
-  if (email?.toLowerCase() === 'mrhostxs@gmail.com') return true;
+  if (emailVerified && email?.toLowerCase() === 'mrhostxs@gmail.com') return true;
   try {
     const snap = await getDoc(doc(db, 'admins', uid));
     return snap.exists();

@@ -12,7 +12,8 @@ export type PageRoute =
   | 'disclaimer'
   | 'responsible-drinking'
   | 'product'
-  | 'checkout';
+  | 'checkout'
+  | 'account';
 
 export type SpiritCategory =
   | 'ALL'
@@ -131,7 +132,36 @@ export interface ReservationRecord {
   phone: string;
   quantity: number;
   status?: 'pending' | 'confirmed' | 'cancelled';
+  userId?: string;
   createdAt: string;
+}
+
+export interface UserProfile {
+  uid: string;
+  displayName: string;
+  email: string;
+  phone: string;
+  city: string;
+  address: string;
+  paymentMode: 'cod' | 'upi';
+  photoURL?: string;
+}
+
+export interface AdminUserRecord {
+  uid: string;
+  email: string;
+  role: 'admin';
+  createdAt: string;
+}
+
+export interface WishlistItem {
+  productId: string;
+  brand: string;
+  name: string;
+  volume: string;
+  price: number;
+  imageUrl?: string;
+  addedAt?: string;
 }
 
 export const ASSETS = {

@@ -34,6 +34,64 @@ const FEATURED_CATEGORIES: { id: SpiritCategory; label: string }[] = [
   { id: 'BRANDY', label: 'XO Cognac' },
 ];
 
+const CATEGORY_GALLERY: {
+  id: SpiritCategory;
+  title: string;
+  subtitle: string;
+  image: string;
+  alt: string;
+}[] = [
+  {
+    id: 'WHISKEY',
+    title: 'Single Malts',
+    subtitle: 'Highland & Rare Casks',
+    image: ASSETS.bottleSingleMaltAmber,
+    alt: 'Amber aged Highland single malt Scotch whisky bottle',
+  },
+  {
+    id: 'WINE',
+    title: 'Grand Cru Wine',
+    subtitle: 'Bordeaux & Burgundy',
+    image: ASSETS.bottleBordeauxRuby,
+    alt: 'Ruby Bordeaux grand cru wine bottle in dark studio light',
+  },
+  {
+    id: 'CHAMPAGNE',
+    title: 'Champagne',
+    subtitle: 'Vintage Prestige Cuvées',
+    image: ASSETS.bottleChampagneGold,
+    alt: 'Gold foil vintage Champagne prestige cuvée bottle',
+  },
+  {
+    id: 'GIN',
+    title: 'Craft Gin',
+    subtitle: 'Small-Batch Botanicals',
+    image: ASSETS.bottleCraftGinNoir,
+    alt: 'Obsidian glass artisanal craft gin bottle',
+  },
+  {
+    id: 'TEQUILA',
+    title: 'Agave',
+    subtitle: 'Añejo & Crystal Reserves',
+    image: ASSETS.bottleTequilaCrystal,
+    alt: 'Sculpted crystal añejo tequila decanter',
+  },
+  {
+    id: 'BRANDY',
+    title: 'XO Cognac',
+    subtitle: 'Decade-Aged Eaux-de-Vie',
+    image: ASSETS.bottleCognacXo,
+    alt: 'Teardrop XO cognac decanter in warm amber glow',
+  },
+];
+
+const PROVENANCE_PILLARS = [
+  { label: 'Authenticated Provenance', detail: 'Direct estate sourcing' },
+  { label: 'Rare Allocations', detail: 'Single malts & Grand Cru' },
+  { label: 'Flagship Cellars', detail: 'Curated across India' },
+  { label: 'Personal Concierge', detail: 'WhatsApp & cellar holds' },
+];
+
 export function HomeView({
   hero,
   products,
@@ -53,7 +111,7 @@ export function HomeView({
     offset: ['start start', 'end start'],
   });
   const heroImageY = useTransform(heroScroll, [0, 1], ['0%', '14%']);
-  const heroImageScale = useTransform(heroScroll, [0, 1], [1, 1.08]);
+  const heroImageScale = useTransform(heroScroll, [0, 1], [1, 1.07]);
 
   const columnRef = useRef<HTMLElement>(null);
   const { scrollYProgress: colScroll } = useScroll({
@@ -96,31 +154,45 @@ export function HomeView({
       {/* === HERO: Full-Bleed Dark Bottle Table === */}
       <section
         ref={heroRef}
-        className="relative flex min-h-[88svh] flex-col justify-between overflow-hidden bg-[#130D09] pt-[clamp(5.25rem,7.5vw,8rem)] sm:min-h-[96svh]"
+        className="relative flex min-h-[88svh] flex-col justify-between overflow-hidden bg-[#130D09] pt-[clamp(4.75rem,6.5vw,6.75rem)] sm:min-h-[96svh]"
       >
+        {/* Layered warm amber-gold & ruby atmospheric glow */}
         <div
-          className="pointer-events-none absolute inset-x-0 top-12 h-[clamp(300px,38vw,520px)] opacity-60 blur-3xl"
+          className="pointer-events-none absolute inset-x-0 top-6 h-[clamp(320px,42vw,580px)] opacity-75 blur-3xl"
           style={{
             background:
-              'radial-gradient(ellipse 52% 48% at 50% 42%, rgba(201,162,91,0.18) 0%, rgba(110,20,35,0.22) 48%, transparent 78%)',
+              'radial-gradient(ellipse 56% 50% at 50% 42%, rgba(227,193,128,0.22) 0%, rgba(158,36,56,0.20) 45%, transparent 78%)',
+          }}
+        />
+        <div
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] opacity-55 blur-3xl"
+          style={{
+            background:
+              'radial-gradient(ellipse 65% 55% at 50% 80%, rgba(201,162,91,0.16) 0%, rgba(110,20,35,0.18) 52%, transparent 80%)',
           }}
         />
 
         <div className="relative z-10 mx-auto max-w-4xl px-5 text-center sm:px-8 xl:max-w-5xl">
-          <motion.p
+          <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-            className="text-[clamp(0.625rem,0.85vw,0.75rem)] font-semibold uppercase tracking-[0.34em] text-[#C9A25B]"
+            className="inline-flex items-center gap-3 sm:gap-4"
           >
-            {hero.eyebrow}
-          </motion.p>
+            <span className="h-px w-8 bg-gradient-to-r from-transparent to-[#C9A25B]/75 sm:w-14" />
+            <span className="h-1 w-1 rotate-45 bg-[#E3C180]/80" />
+            <p className="text-[clamp(0.625rem,0.82vw,0.75rem)] font-semibold uppercase tracking-[0.34em] text-[#D8B46E]">
+              {hero.eyebrow}
+            </p>
+            <span className="h-1 w-1 rotate-45 bg-[#E3C180]/80" />
+            <span className="h-px w-8 bg-gradient-to-l from-transparent to-[#C9A25B]/75 sm:w-14" />
+          </motion.div>
 
           <motion.h1
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.72, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-            className="slr-gold-text mt-3 font-display text-[clamp(2.15rem,5.2vw,5.75rem)] font-semibold uppercase leading-[1.06] tracking-[0.05em] sm:mt-4"
+            className="slr-gold-text mt-3 font-display text-[clamp(2.2rem,5.4vw,5.75rem)] font-semibold uppercase leading-[1.04] tracking-[0.05em] drop-shadow-[0_12px_36px_rgba(0,0,0,0.65)] sm:mt-3.5"
           >
             {hero.headline}
           </motion.h1>
@@ -129,7 +201,7 @@ export function HomeView({
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.65, delay: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="mx-auto mt-4 max-w-2xl text-[clamp(0.875rem,1.05vw,1.05rem)] leading-relaxed text-[#E5D8C5]/90 sm:mt-5"
+            className="mx-auto mt-3.5 max-w-2xl text-[clamp(0.875rem,1.02vw,1.02rem)] leading-relaxed text-[#E5D8C5]/90 sm:mt-4"
           >
             {hero.subtitle}
           </motion.p>
@@ -138,19 +210,19 @@ export function HomeView({
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.28, ease: [0.16, 1, 0.3, 1] }}
-            className="mt-7 flex flex-col items-center justify-center gap-3.5 sm:mt-8 sm:flex-row sm:gap-4"
+            className="mt-6 flex flex-col items-center justify-center gap-3.5 sm:mt-7 sm:flex-row sm:gap-4"
           >
             <button
               type="button"
               onClick={() => onNavigate('collections')}
-              className="slr-btn-gold min-h-[50px] w-full cursor-pointer px-10 py-3.5 text-xs font-semibold uppercase tracking-[0.2em] sm:w-auto"
+              className="slr-btn-gold min-h-[48px] w-full cursor-pointer px-10 py-3 text-xs font-semibold uppercase tracking-[0.2em] sm:w-auto"
             >
               {hero.primaryCtaLabel}
             </button>
             <button
               type="button"
               onClick={() => onNavigate('locations')}
-              className="slr-btn-glass min-h-[50px] w-full cursor-pointer px-10 py-3.5 text-xs font-semibold uppercase tracking-[0.2em] sm:w-auto"
+              className="slr-btn-glass min-h-[48px] w-full cursor-pointer px-10 py-3 text-xs font-semibold uppercase tracking-[0.2em] sm:w-auto"
             >
               {hero.secondaryCtaLabel}
             </button>
@@ -159,34 +231,135 @@ export function HomeView({
 
         <motion.div
           style={{ y: heroImageY, scale: heroImageScale }}
-          className="relative -mt-3 w-full flex-1 overflow-hidden sm:-mt-6"
+          className="relative -mt-4 w-full flex-1 overflow-hidden sm:-mt-10"
         >
           <div className="relative mx-auto w-full max-w-[2000px]">
             <img
               src={hero.heroImageUrl || ASSETS.heroTableBottles}
               alt="SLR Spirits curated collection of fine wines and champagne arranged on a dark walnut pedestal table"
               referrerPolicy="no-referrer"
-              className="mx-auto block h-[clamp(260px,40vw,740px)] w-full object-cover object-center"
+              className="mx-auto block h-[clamp(270px,42vw,740px)] w-full object-cover object-[center_28%]"
             />
             <div className="slr-photo-vignette pointer-events-none absolute inset-0" />
             <div
               className="pointer-events-none absolute inset-0"
               style={{
                 background:
-                  'linear-gradient(90deg, #130D09 0%, transparent 10%, transparent 90%, #130D09 100%)',
+                  'linear-gradient(90deg, #130D09 0%, transparent 11%, transparent 89%, #130D09 100%)',
               }}
             />
           </div>
         </motion.div>
+
+        {/* Subtle vertical pulsing gold scroll indicator */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.7, duration: 0.8 }}
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-4 left-1/2 z-20 hidden -translate-x-1/2 flex-col items-center gap-2 sm:flex"
+        >
+          <span className="text-[9px] font-semibold uppercase tracking-[0.3em] text-[#C9A25B]/80">
+            Scroll
+          </span>
+          <motion.span
+            animate={{ scaleY: [0.45, 1, 0.45], opacity: [0.45, 1, 0.45] }}
+            transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+            className="block h-8 w-px origin-top bg-gradient-to-b from-[#E3C180] to-transparent"
+          />
+        </motion.div>
+      </section>
+
+      {/* === PROVENANCE RIBBON === */}
+      <section className="relative z-10 border-y border-[#C9A25B]/18 bg-[#0F0A07]">
+        <div className="mx-auto max-w-[1440px] px-5 py-6 sm:px-6 sm:py-7 lg:px-10 xl:px-12 2xl:max-w-[1600px]">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-4 md:gap-x-0 md:divide-x md:divide-[#C9A25B]/18">
+            {PROVENANCE_PILLARS.map((item) => (
+              <div key={item.label} className="text-center md:px-6">
+                <p className="font-display text-xs font-semibold uppercase tracking-[0.16em] text-[#E3C180] sm:text-[13px]">
+                  {item.label}
+                </p>
+                <p className="mt-1 text-[11px] tracking-wide text-[#9E8E7B] sm:text-xs">
+                  {item.detail}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* === SIGNATURE CATEGORY GALLERY (6 Dark-Studio Bottle Portraits) === */}
+      <section className="relative overflow-hidden bg-[#130D09] py-16 sm:py-24">
+        <div
+          className="pointer-events-none absolute left-1/2 top-0 h-80 w-[70%] -translate-x-1/2 opacity-30 blur-3xl"
+          style={{
+            background:
+              'radial-gradient(ellipse at 50% 0%, rgba(201,162,91,0.22) 0%, transparent 72%)',
+          }}
+        />
+        <div className="relative mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 xl:px-12 2xl:max-w-[1600px]">
+          <div className="mb-10 flex flex-col items-start justify-between gap-4 sm:mb-12 sm:flex-row sm:items-end">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#C9A25B]">
+                Explore by Spirit
+              </p>
+              <h2 className="mt-2 font-display text-[clamp(1.65rem,3.1vw,2.85rem)] font-semibold uppercase tracking-[0.05em] text-[#F5EFE6]">
+                The House Cellar
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('collections')}
+              className="slr-btn-glass inline-flex cursor-pointer items-center gap-2 whitespace-nowrap px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.16em]"
+            >
+              Browse Full Catalog
+              <ArrowRight size={14} />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-5 lg:grid-cols-6">
+            {CATEGORY_GALLERY.map((cat, idx) => (
+              <motion.button
+                key={cat.id}
+                type="button"
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.55, delay: idx * 0.05, ease: [0.16, 1, 0.3, 1] }}
+                onClick={() => onBrowseCategory(cat.id)}
+                className="group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-[#C9A25B]/20 bg-[#1A120C] text-left transition-all duration-300 hover:-translate-y-1.5 hover:border-[#E3C180]/65 hover:shadow-[0_22px_46px_rgba(0,0,0,0.68),0_0_24px_rgba(201,162,91,0.12)]"
+              >
+                <span className="pointer-events-none absolute inset-x-4 top-0 z-10 h-px bg-gradient-to-r from-transparent via-[#E3C180]/70 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+                <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#140E0A]">
+                  <img
+                    src={cat.image}
+                    alt={cat.alt}
+                    referrerPolicy="no-referrer"
+                    className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1A120C] via-[#1A120C]/20 to-transparent" />
+                </div>
+                <div className="relative -mt-8 px-4 pb-4 pt-2">
+                  <p className="font-display text-sm font-semibold uppercase tracking-[0.06em] text-[#F5EFE6] transition-colors group-hover:text-[#E3C180] sm:text-[15px]">
+                    {cat.title}
+                  </p>
+                  <p className="mt-1 text-[11px] leading-snug text-[#9E8E7B]">
+                    {cat.subtitle}
+                  </p>
+                </div>
+              </motion.button>
+            ))}
+          </div>
+        </div>
       </section>
 
       {/* === CHAPTER 1: Fluted Walnut Column Vintage Story === */}
       <section
         ref={columnRef}
-        className="relative overflow-hidden border-t border-[#C9A25B]/15 bg-[#18110C] py-16 sm:py-32"
+        className="relative overflow-hidden border-t border-[#C9A25B]/15 bg-[#18110C] py-16 sm:py-28"
       >
         <div
-          className="pointer-events-none absolute -right-32 top-24 h-96 w-96 rounded-full opacity-30 blur-3xl"
+          className="pointer-events-none absolute -right-32 top-24 h-96 w-96 rounded-full opacity-35 blur-3xl"
           style={{ background: 'radial-gradient(circle, #6E1423 0%, transparent 70%)' }}
         />
 
@@ -252,13 +425,13 @@ export function HomeView({
       {/* === CHAPTER 2: Rare Decanter Vault Spotlight === */}
       <section
         ref={vaultRef}
-        className="relative overflow-hidden border-t border-[#C9A25B]/15 bg-[#0F0A07] pt-16 sm:pt-32"
+        className="relative overflow-hidden border-t border-[#C9A25B]/15 bg-[#0F0A07] pt-16 sm:pt-28"
       >
         <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[520px] opacity-65 blur-3xl"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[520px] opacity-70 blur-3xl"
           style={{
             background:
-              'radial-gradient(ellipse 50% 55% at 50% 65%, rgba(201,162,91,0.16) 0%, rgba(110,20,35,0.22) 48%, transparent 78%)',
+              'radial-gradient(ellipse 52% 56% at 50% 65%, rgba(201,162,91,0.18) 0%, rgba(110,20,35,0.22) 48%, transparent 78%)',
           }}
         />
 
@@ -278,6 +451,14 @@ export function HomeView({
           <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-[#C9B9A3] sm:text-base">
             Discover sculpted crystal decanters, six-decade single malts, and rare numbered vintages held exclusively inside our flagship tasting vaults.
           </p>
+          {/* Unboxed museum-plaque allocation specs */}
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 border-y border-[#C9A25B]/20 py-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#E3C180] sm:text-[11px]">
+            <span>65 Years Aged</span>
+            <span className="h-1 w-1 rotate-45 bg-[#C9A25B]/65" aria-hidden="true" />
+            <span>Crystal Decanter</span>
+            <span className="h-1 w-1 rotate-45 bg-[#C9A25B]/65" aria-hidden="true" />
+            <span>Numbered Allocation</span>
+          </div>
           <button
             type="button"
             onClick={() =>
@@ -324,7 +505,7 @@ export function HomeView({
           <button
             type="button"
             onClick={() => onNavigate('collections')}
-            className="slr-btn-glass inline-flex cursor-pointer items-center gap-2 px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] whitespace-nowrap"
+            className="slr-btn-glass inline-flex cursor-pointer items-center gap-2 whitespace-nowrap px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.16em]"
           >
             View All Bottles
             <ArrowRight size={14} />
@@ -342,8 +523,9 @@ export function HomeView({
               return (
                 <div
                   key={`${product.id}-${idx}`}
-                  className="group flex w-[225px] shrink-0 flex-col overflow-hidden rounded-2xl border border-[#C9A25B]/20 bg-[#1A120C] text-left transition-all duration-300 hover:-translate-y-1.5 hover:border-[#C9A25B]/70 hover:shadow-[0_24px_48px_rgba(0,0,0,0.65)] sm:w-[305px]"
+                  className="group relative flex w-[225px] shrink-0 flex-col overflow-hidden rounded-2xl border border-[#C9A25B]/20 bg-[#1A120C] text-left transition-all duration-300 hover:-translate-y-1.5 hover:border-[#C9A25B]/70 hover:shadow-[0_24px_48px_rgba(0,0,0,0.65)] sm:w-[305px]"
                 >
+                  <span className="pointer-events-none absolute inset-x-5 top-0 z-10 h-px bg-gradient-to-r from-transparent via-[#E3C180]/80 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
                   <button
                     type="button"
                     onClick={() => onSelectBottle(product)}
@@ -370,9 +552,16 @@ export function HomeView({
                       onClick={() => onSelectBottle(product)}
                       className="cursor-pointer text-left"
                     >
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#C9A25B]">
-                        {product.brand}
-                      </p>
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="truncate text-[10px] font-semibold uppercase tracking-[0.22em] text-[#C9A25B]">
+                          {product.brand}
+                        </p>
+                        {product.limited && (
+                          <span className="shrink-0 text-[9px] font-semibold uppercase tracking-[0.18em] text-[#E57384]">
+                            Rare
+                          </span>
+                        )}
+                      </div>
                       <h3 className="mt-1.5 line-clamp-2 font-display text-base font-medium leading-snug text-[#F5EFE6] group-hover:text-[#E3C180]">
                         {product.name}
                       </h3>
@@ -436,7 +625,7 @@ export function HomeView({
             <button
               type="button"
               onClick={() => onNavigate('locations')}
-              className="slr-btn-gold min-h-[48px] cursor-pointer px-8 py-3 text-xs font-semibold uppercase tracking-[0.18em] whitespace-nowrap"
+              className="slr-btn-gold min-h-[48px] cursor-pointer whitespace-nowrap px-8 py-3 text-xs font-semibold uppercase tracking-[0.18em]"
             >
               View All Locations
             </button>
@@ -490,13 +679,71 @@ export function HomeView({
                   <button
                     type="button"
                     onClick={() => onLocateStore(store.id)}
-                    className="slr-btn-glass inline-flex cursor-pointer items-center justify-center gap-1.5 px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] whitespace-nowrap shrink-0"
+                    className="slr-btn-glass inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em]"
                   >
                     <MapPin size={13} />
                     Directions
                   </button>
                 </div>
               ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* === CHAPTER 5: Private Concierge & Event Gifting Banner === */}
+      <section className="relative overflow-hidden border-t border-[#C9A25B]/18 bg-[#0F0A07] py-20 sm:py-28">
+        <div
+          className="pointer-events-none absolute -left-24 bottom-0 h-80 w-80 rounded-full opacity-35 blur-3xl"
+          style={{
+            background: 'radial-gradient(circle, rgba(201,162,91,0.3) 0%, transparent 70%)',
+          }}
+        />
+        <div className="relative mx-auto max-w-[1440px] px-5 sm:px-6 lg:px-10 xl:px-12 2xl:max-w-[1600px]">
+          <div className="relative overflow-hidden rounded-3xl border border-[#C9A25B]/28 bg-[#160F0A]">
+            <img
+              src={ASSETS.premiumWhiskyCollection}
+              alt="Curated obsidian whisky bottles and crystal glasses arranged for private events"
+              referrerPolicy="no-referrer"
+              className="absolute inset-0 h-full w-full object-cover object-center opacity-55"
+            />
+            <div
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  'linear-gradient(95deg, #0F0A07 0%, rgba(15,10,7,0.92) 44%, rgba(15,10,7,0.45) 100%)',
+              }}
+            />
+            <div className="relative z-10 max-w-2xl px-7 py-14 sm:px-12 sm:py-20">
+              <div className="inline-flex items-center gap-3">
+                <span className="h-px w-8 bg-[#C9A25B]/75" />
+                <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-[#D8B46E]">
+                  Private Concierge
+                </p>
+              </div>
+              <h2 className="slr-gold-text mt-4 font-display text-[clamp(1.7rem,3.3vw,3rem)] font-semibold uppercase leading-[1.12] tracking-[0.04em]">
+                Bespoke Gifting &amp; Private Cellar Events
+              </h2>
+              <p className="mt-4 max-w-lg text-sm leading-relaxed text-[#E5D8C5]/85 sm:text-base">
+                From milestone wedding allocations and executive gift hampers to hosted single-malt tastings, our sommeliers curate every bottle with white-glove precision.
+              </p>
+              <div className="mt-8 flex flex-col gap-3.5 sm:flex-row sm:items-center">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('contact')}
+                  className="slr-btn-gold inline-flex min-h-[48px] cursor-pointer items-center justify-center gap-2 px-9 py-3 text-xs font-semibold uppercase tracking-[0.2em]"
+                >
+                  Contact Concierge
+                  <ArrowRight size={14} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('collections')}
+                  className="slr-btn-glass inline-flex min-h-[48px] cursor-pointer items-center justify-center px-9 py-3 text-xs font-semibold uppercase tracking-[0.2em]"
+                >
+                  Explore Collection
+                </button>
+              </div>
             </div>
           </div>
         </div>

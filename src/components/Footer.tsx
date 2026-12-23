@@ -91,6 +91,7 @@ export function Footer({
                   ['locations', '/locations', 'Store Locator'],
                   ['portfolio', '/portfolio', 'Portfolio'],
                   ['about', '/about', 'About Us'],
+                  ['account', '/account', 'My Account'],
                   ['contact', '/contact', 'Concierge'],
                 ] as [PageRoute, string, string][]
               ).map(([route, href, label]) => (

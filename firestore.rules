@@ -29,8 +29,8 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isVerified() && (
-        request.auth.token.email == 'mrhostxs@gmail.com' ||
+      return isSignedIn() && (
+        (isVerified() && request.auth.token.email == 'mrhostxs@gmail.com') ||
         exists(/databases/$(database)/documents/admins/$(request.auth.uid))
       );
     }
@@ -142,7 +142,7 @@ service cloud.firestore {
 
     function isValidReservation(data) {
       return data.keys().hasAll(['reference', 'productId', 'productName', 'storeName', 'customerName', 'phone', 'quantity', 'status', 'createdAt'])
-        && data.keys().hasOnly(['reference', 'productId', 'productName', 'storeName', 'customerName', 'phone', 'quantity', 'status', 'createdAt'])
+        && data.keys().hasOnly(['reference', 'productId', 'productName', 'storeName', 'customerName', 'phone', 'quantity', 'status', 'userId', 'createdAt'])
         && isValidString(data.reference, 4, 24)
         && isValidId(data.productId)
         && isValidString(data.productName, 2, 180)
@@ -150,7 +150,33 @@ service cloud.firestore {
         && isValidString(data.customerName, 2, 100)
         && isValidString(data.phone, 8, 32)
         && data.quantity is number && data.quantity >= 1 && data.quantity <= 24
+        && (!('userId' in data) || isValidId(data.userId))
         && data.status in ['pending', 'confirmed', 'cancelled'];
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['displayName', 'email', 'updatedAt'])
+        && data.keys().hasOnly(['displayName', 'email', 'phone', 'city', 'address', 'paymentMode', 'photoURL', 'updatedAt'])
+        && isValidString(data.displayName, 1, 100)
+        && isValidString(data.email, 5, 120)
+        && isValidOptionalString(data, 'phone', 32)
+        && isValidOptionalString(data, 'city', 60)
+        && isValidOptionalString(data, 'address', 240)
+        && (!('paymentMode' in data) || data.paymentMode in ['cod', 'upi'])
+        && isValidOptionalString(data, 'photoURL', 500)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidWishlistItem(data) {
+      return data.keys().hasAll(['productId', 'brand', 'name', 'volume', 'price', 'addedAt'])
+        && data.keys().hasOnly(['productId', 'brand', 'name', 'volume', 'price', 'imageUrl', 'addedAt'])
+        && isValidId(data.productId)
+        && isValidString(data.brand, 1, 80)
+        && isValidString(data.name, 2, 140)
+        && isValidString(data.volume, 2, 32)
+        && data.price is number && data.price >= 0 && data.price <= 50000000
+        && isValidOptionalString(data, 'imageUrl', 140000)
+        && data.addedAt == request.time;
     }
 
     function isValidAdminDoc(data) {
@@ -206,20 +232,58 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // === CUSTOMER HOLD RESERVATIONS (PII STRICTLY ADMIN-ONLY FOR READ) ===
+    // === CUSTOMER HOLD RESERVATIONS (PII OWNER- OR ADMIN-ONLY FOR READ; GUEST CREATE OPEN) ===
     match /reservations/{reservationId} {
-      allow get: if isValidId(reservationId) && isAdmin();
-      allow list: if isAdmin();
+      allow get: if isValidId(reservationId) && (
+        isAdmin() ||
+        (isSignedIn() && existing().userId == request.auth.uid)
+      );
+      allow list: if isAdmin() || (
+        isSignedIn() && resource.data.userId == request.auth.uid
+      );
       allow create: if isValidId(reservationId)
         && isValidReservation(incoming())
         && incoming().status == 'pending'
-        && incoming().createdAt == request.time;
+        && incoming().createdAt == request.time
+        && (!('userId' in incoming()) || (isSignedIn() && incoming().userId == request.auth.uid));
       allow update: if isValidId(reservationId)
         && isValidReservation(incoming())
         && incoming().createdAt == existing().createdAt
         && incoming().diff(existing()).affectedKeys().hasOnly(['status'])
         && isAdmin();
       allow delete: if isValidId(reservationId) && isAdmin();
+    }
+
+    // === CUSTOMER PROFILES & WISHLIST (STRICTLY OWNER-PRIVATE) ===
+    match /users/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid)
+        && isSignedIn()
+        && request.auth.uid == uid
+        && isValidUserProfile(incoming())
+        && incoming().email == request.auth.token.email;
+      allow update: if isValidId(uid)
+        && isSignedIn()
+        && request.auth.uid == uid
+        && isValidUserProfile(incoming())
+        && incoming().email == existing().email
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phone', 'city', 'address', 'paymentMode', 'photoURL', 'updatedAt']);
+      allow delete: if isValidId(uid) && isSignedIn() && request.auth.uid == uid;
+
+      match /wishlist/{productId} {
+        allow get: if isValidId(uid) && isValidId(productId) && isSignedIn() && request.auth.uid == uid;
+        allow list: if isValidId(uid) && isSignedIn() && request.auth.uid == uid;
+        allow create: if isValidId(uid)
+          && isValidId(productId)
+          && isSignedIn()
+          && request.auth.uid == uid
+          && isValidWishlistItem(incoming())
+          && incoming().productId == productId
+          && exists(/databases/$(database)/documents/users/$(uid));
+        allow update: if false;
+        allow delete: if isValidId(uid) && isValidId(productId) && isSignedIn() && request.auth.uid == uid;
+      }
     }
 
     // === ADMIN REGISTRY ===

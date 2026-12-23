@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Check, Images, Search, ShoppingCart } from 'lucide-react';
+import { Check, Heart, Images, Search, ShoppingCart } from 'lucide-react';
 import {
   CATEGORIES,
   SpiritCategory,
@@ -13,6 +13,8 @@ import { BottleArtwork } from './BottleArtwork';
 interface CollectionsViewProps {
   products: SpiritProduct[];
   initialCategory?: SpiritCategory;
+  wishlistIds?: Set<string>;
+  onToggleWishlist?: (product: SpiritProduct) => void;
   onSelectBottle: (product: SpiritProduct) => void;
   onAddToCart: (item: CartItem) => void;
   onBookNow: (item: CartItem) => void;
@@ -23,6 +25,8 @@ type SortMode = 'featured' | 'price-asc' | 'price-desc';
 export function CollectionsView({
   products,
   initialCategory = 'ALL',
+  wishlistIds,
+  onToggleWishlist,
   onSelectBottle,
   onAddToCart,
   onBookNow,
@@ -181,33 +185,57 @@ export function CollectionsView({
                   className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#C9A25B]/20 bg-[#1A120C] text-left transition-all duration-300 hover:-translate-y-1.5 hover:border-[#C9A25B]/65 hover:shadow-[0_22px_48px_rgba(0,0,0,0.65)]"
                 >
                   {/* Clickable bottle portrait opens full product page */}
-                  <button
-                    type="button"
-                    onClick={() => onSelectBottle(product)}
-                    className="relative aspect-[3/4] w-full cursor-pointer overflow-hidden bg-[#140E0A] text-left"
-                  >
-                    {photo ? (
-                      <img
-                        src={photo}
-                        alt={`${product.brand} ${product.name}`}
-                        referrerPolicy="no-referrer"
-                        className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center p-4 sm:p-6">
-                        <BottleArtwork product={product} />
-                      </div>
-                    )}
+                  <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#140E0A]">
+                    <button
+                      type="button"
+                      onClick={() => onSelectBottle(product)}
+                      className="block h-full w-full cursor-pointer text-left"
+                    >
+                      {photo ? (
+                        <img
+                          src={photo}
+                          alt={`${product.brand} ${product.name}`}
+                          referrerPolicy="no-referrer"
+                          className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center p-4 sm:p-6">
+                          <BottleArtwork product={product} />
+                        </div>
+                      )}
 
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1A120C] via-transparent to-transparent opacity-50" />
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1A120C] via-transparent to-transparent opacity-50" />
+                    </button>
 
                     {imgCount > 1 && (
-                      <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-[#130D09]/85 px-2 py-0.5 text-[9px] font-medium tabular-nums text-[#E3C180] backdrop-blur-xs sm:right-3 sm:top-3 sm:px-2.5 sm:py-1 sm:text-[10px]">
+                      <span className="pointer-events-none absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-[#130D09]/85 px-2 py-0.5 text-[9px] font-medium tabular-nums text-[#E3C180] backdrop-blur-xs sm:left-3 sm:top-3 sm:px-2.5 sm:py-1 sm:text-[10px]">
                         <Images size={10} />
                         {imgCount}
                       </span>
                     )}
-                  </button>
+
+                    {onToggleWishlist && (
+                      <button
+                        type="button"
+                        onClick={() => onToggleWishlist(product)}
+                        aria-label={
+                          wishlistIds?.has(product.id)
+                            ? `Remove ${product.name} from wishlist`
+                            : `Save ${product.name} to wishlist`
+                        }
+                        className={`absolute right-2 top-2 z-10 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border backdrop-blur-md transition-all sm:right-3 sm:top-3 sm:h-9 sm:w-9 ${
+                          wishlistIds?.has(product.id)
+                            ? 'border-[#F0A0B0]/75 bg-[#7F1426]/92 text-[#FFF3F6] shadow-[0_6px_18px_rgba(127,20,38,0.55)]'
+                            : 'border-[#C9A25B]/35 bg-[#130D09]/78 text-[#E3C180] hover:border-[#E3C180] hover:bg-[#1E150F]'
+                        }`}
+                      >
+                        <Heart
+                          size={14}
+                          fill={wishlistIds?.has(product.id) ? 'currentColor' : 'none'}
+                        />
+                      </button>
+                    )}
+                  </div>
 
                   {/* Metadata + Glossy Add to Cart & Book Now pills */}
                   <div className="flex flex-1 flex-col justify-between p-3 sm:p-5">

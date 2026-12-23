@@ -6,6 +6,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Heart,
   MapPin,
   MessageCircle,
   Minus,
@@ -39,6 +40,8 @@ interface ProductDetailViewProps {
   product: SpiritProduct | null;
   allProducts: SpiritProduct[];
   contact: ContactSettings;
+  isWishlisted?: boolean;
+  onToggleWishlist?: (product: SpiritProduct) => void;
   onNavigate: (page: PageRoute) => void;
   onBrowseCategory: (category: SpiritCategory) => void;
   onSelectBottle: (product: SpiritProduct) => void;
@@ -50,6 +53,8 @@ export function ProductDetailView({
   product,
   allProducts,
   contact,
+  isWishlisted = false,
+  onToggleWishlist,
   onNavigate,
   onBrowseCategory,
   onSelectBottle,
@@ -273,6 +278,25 @@ export function ProductDetailView({
                         </span>
                       )}
                     </div>
+
+                    {onToggleWishlist && (
+                      <button
+                        type="button"
+                        onClick={() => onToggleWishlist(product)}
+                        aria-label={
+                          isWishlisted
+                            ? `Remove ${product.name} from wishlist`
+                            : `Save ${product.name} to wishlist`
+                        }
+                        className={`absolute right-4 top-4 z-10 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border backdrop-blur-md transition-all ${
+                          isWishlisted
+                            ? 'border-[#F0A0B0]/75 bg-[#7F1426]/92 text-[#FFF3F6] shadow-[0_6px_18px_rgba(127,20,38,0.55)]'
+                            : 'border-[#C9A25B]/35 bg-[#130D09]/80 text-[#E3C180] hover:border-[#E3C180]'
+                        }`}
+                      >
+                        <Heart size={16} fill={isWishlisted ? 'currentColor' : 'none'} />
+                      </button>
+                    )}
 
                     {gallery.length > 1 && (
                       <>
@@ -521,16 +545,32 @@ export function ProductDetailView({
                   </button>
                 </div>
 
-                {/* Direct WhatsApp Enquire */}
-                <a
-                  href={whatsappHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="slr-btn-whatsapp mt-3 inline-flex min-h-[46px] w-full items-center justify-center gap-2.5 px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em]"
-                >
-                  <MessageCircle size={15} />
-                  Enquire on WhatsApp Directly
-                </a>
+                {/* Direct WhatsApp Enquire & Wishlist Save */}
+                <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+                  <a
+                    href={whatsappHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="slr-btn-whatsapp inline-flex min-h-[46px] flex-1 items-center justify-center gap-2.5 px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em]"
+                  >
+                    <MessageCircle size={15} />
+                    Enquire on WhatsApp Directly
+                  </a>
+                  {onToggleWishlist && (
+                    <button
+                      type="button"
+                      onClick={() => onToggleWishlist(product)}
+                      className={`inline-flex min-h-[46px] cursor-pointer items-center justify-center gap-2 rounded-full border px-5 py-3 text-xs font-semibold uppercase tracking-[0.14em] transition-all sm:shrink-0 ${
+                        isWishlisted
+                          ? 'border-[#F0A0B0]/70 bg-[#5C1220] text-[#FFF3F6]'
+                          : 'slr-btn-glass text-[#E3C180]'
+                      }`}
+                    >
+                      <Heart size={15} fill={isWishlisted ? 'currentColor' : 'none'} />
+                      {isWishlisted ? 'Saved' : 'Save'}
+                    </button>
+                  )}
+                </div>
 
                 {/* Price Breakdown */}
                 <div className="mt-6 border-t border-dashed border-[#C9A25B]/25 pt-4">

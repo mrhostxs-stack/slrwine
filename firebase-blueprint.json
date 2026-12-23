@@ -109,9 +109,41 @@
         "phone": { "type": "string", "minLength": 8, "maxLength": 32 },
         "quantity": { "type": "number" },
         "status": { "type": "string", "enum": ["pending", "confirmed", "cancelled"] },
+        "userId": { "type": "string", "maxLength": 128 },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["reference", "productId", "productName", "storeName", "customerName", "phone", "quantity", "status", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private customer delivery profile saved under their Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "city": { "type": "string", "maxLength": 60 },
+        "address": { "type": "string", "maxLength": 240 },
+        "paymentMode": { "type": "string", "enum": ["cod", "upi"] },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["displayName", "email", "updatedAt"]
+    },
+    "WishlistItem": {
+      "title": "WishlistItem",
+      "description": "Saved favorite bottle stored in a customer's private wishlist subcollection.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "brand": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "volume": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "price": { "type": "number" },
+        "imageUrl": { "type": "string", "maxLength": 140000 },
+        "addedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "brand", "name", "volume", "price", "addedAt"]
     },
     "AdminUser": {
       "title": "AdminUser",
@@ -153,6 +185,14 @@
     "/admins/{uid}": {
       "schema": { "$ref": "#/entities/AdminUser" },
       "description": "Admin role documents readable by the owner UID and managed by admins."
+    },
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private customer delivery profile readable and editable strictly by its owner UID."
+    },
+    "/users/{uid}/wishlist/{productId}": {
+      "schema": { "$ref": "#/entities/WishlistItem" },
+      "description": "Customer wishlist subcollection accessible strictly by its owner UID."
     }
   }
 }

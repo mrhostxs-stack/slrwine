@@ -1,9 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import {
+  EmailAuthProvider,
   User,
   onAuthStateChanged,
-  signInWithPopup,
+  reauthenticateWithCredential,
+  sendEmailVerification,
+  signInWithEmailAndPassword,
   signOut,
+  updatePassword,
+  verifyBeforeUpdateEmail,
 } from 'firebase/auth';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -25,8 +30,17 @@ import {
   ClipboardList,
   Database,
   AlertCircle,
+  Eye,
+  EyeOff,
+  Lock,
+  ShieldAlert,
+  ShieldCheck,
+  UserPlus,
+  Mail,
+  RefreshCw,
 } from 'lucide-react';
 import {
+  AdminUserRecord,
   BottleSilhouette,
   CATEGORIES,
   ContactSettings,
@@ -39,13 +53,16 @@ import {
   StoreLocation,
   formatINR,
 } from '../data/catalog';
-import { auth, googleProvider } from '../lib/firebase';
+import { auth } from '../lib/firebase';
 import {
+  addAdminRecord,
   checkIsAdminUser,
   deleteProductById,
   deleteStoreById,
+  fetchAdminsForOwner,
   fetchProductImages,
   fetchReservationsForAdmin,
+  removeAdminRecord,
   saveContactSettings,
   saveHeroSettings,
   saveProductWithImages,
@@ -65,9 +82,10 @@ interface AdminStudioProps {
   usingCloudProducts: boolean;
   onRefreshStorefront: () => Promise<void>;
   onExitAdmin: () => void;
+  onOpenAccount?: () => void;
 }
 
-type AdminTab = 'products' | 'hero' | 'stores' | 'contact' | 'reservations';
+type AdminTab = 'products' | 'hero' | 'stores' | 'contact' | 'reservations' | 'security';
 
 const SILHOUETTES: BottleSilhouette[] = [
   'whisky',
@@ -95,12 +113,47 @@ export function AdminStudio({
   usingCloudProducts,
   onRefreshStorefront,
   onExitAdmin,
+  onOpenAccount,
 }: AdminStudioProps) {
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [authError, setAuthError] = useState('');
+  const [emailProviderDisabled, setEmailProviderDisabled] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
+
+  // Email verification prompt state (owner Email/Password accounts created in Console)
+  const [sendingVerify, setSendingVerify] = useState(false);
+  const [checkingVerify, setCheckingVerify] = useState(false);
+  const [verifyNotice, setVerifyNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  // Email/password login form state (never prefilled with credentials)
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [showLoginPw, setShowLoginPw] = useState(false);
+
+  // Change password state
+  const [currentPw, setCurrentPw] = useState('');
+  const [newPw, setNewPw] = useState('');
+  const [confirmPw, setConfirmPw] = useState('');
+  const [showCurrentPw, setShowCurrentPw] = useState(false);
+  const [showNewPw, setShowNewPw] = useState(false);
+  const [updatingPw, setUpdatingPw] = useState(false);
+  const [pwNotice, setPwNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  // Change admin email state
+  const [newLoginEmail, setNewLoginEmail] = useState('');
+  const [emailCurrentPw, setEmailCurrentPw] = useState('');
+  const [showEmailCurrentPw, setShowEmailCurrentPw] = useState(false);
+  const [updatingEmail, setUpdatingEmail] = useState(false);
+  const [emailNotice, setEmailNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  // Authorized admins registry state
+  const [adminsList, setAdminsList] = useState<AdminUserRecord[]>([]);
+  const [loadingAdmins, setLoadingAdmins] = useState(false);
+  const [newAdminUid, setNewAdminUid] = useState('');
+  const [newAdminEmail, setNewAdminEmail] = useState('');
+  const [savingAdmin, setSavingAdmin] = useState(false);
 
   const [tab, setTab] = useState<AdminTab>('products');
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
@@ -193,30 +246,265 @@ export function AdminStudio({
         .catch(() => notify('Could not load reservations.', 'err'))
         .finally(() => setLoadingRes(false));
     }
+    if (isAdmin && tab === 'security') {
+      setLoadingAdmins(true);
+      void fetchAdminsForOwner()
+        .then(setAdminsList)
+        .catch(() => notify('Could not load authorized admins list.', 'err'))
+        .finally(() => setLoadingAdmins(false));
+    }
   }, [isAdmin, tab]);
 
-  const handleGoogleSignIn = async () => {
+  const mapAuthError = (err: unknown): { text: string; providerDisabled?: boolean } => {
+    const code = (err as { code?: string })?.code || '';
+    switch (code) {
+      case 'auth/invalid-credential':
+      case 'auth/wrong-password':
+      case 'auth/user-not-found':
+        return {
+          text: 'Invalid email or password. Access is restricted to authorized administrators.',
+        };
+      case 'auth/invalid-email':
+        return { text: 'Please enter a valid administrator email address.' };
+      case 'auth/too-many-requests':
+        return {
+          text: 'Too many failed attempts. Please wait a few minutes before trying again.',
+        };
+      case 'auth/operation-not-allowed':
+        return {
+          providerDisabled: true,
+          text: 'Email/Password sign-in is not yet enabled in Firebase Authentication settings. Turn it on once in Firebase Console and create your starter admin account.',
+        };
+      case 'auth/user-disabled':
+        return { text: 'This administrator account has been disabled.' };
+      default:
+        return {
+          text: 'Unable to sign in right now. Please verify your credentials and try again.',
+        };
+    }
+  };
+
+  const handleEmailSignIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!loginEmail.trim() || !loginPassword) {
+      setAuthError('Enter both your admin email and password.');
+      return;
+    }
     setSigningIn(true);
     setAuthError('');
+    setEmailProviderDisabled(false);
+    setVerifyNotice(null);
     try {
-      const cred = await signInWithPopup(auth, googleProvider);
+      const cred = await signInWithEmailAndPassword(auth, loginEmail.trim(), loginPassword);
       const ok = await checkIsAdminUser(
         cred.user.uid,
         cred.user.email,
         cred.user.emailVerified
       );
       setIsAdmin(ok);
+      setLoginPassword('');
       if (!ok) {
         setAuthError(
-          `Signed in as ${cred.user.email}, which does not have admin permission.`
+          'This account does not have verified administrator privileges for the SLR Admin Studio.'
         );
       }
     } catch (err) {
-      setAuthError(
-        err instanceof Error ? err.message : 'Google Sign-In failed. Please try again.'
-      );
+      const mapped = mapAuthError(err);
+      setAuthError(mapped.text);
+      setEmailProviderDisabled(Boolean(mapped.providerDisabled));
     } finally {
       setSigningIn(false);
+    }
+  };
+
+  const handleSendVerification = async () => {
+    if (!user) return;
+    setSendingVerify(true);
+    setVerifyNotice(null);
+    try {
+      await sendEmailVerification(user);
+      setVerifyNotice({
+        type: 'ok',
+        text: `Verification email sent to ${user.email}. Click the link in your inbox, then press "I Verified — Refresh" below.`,
+      });
+    } catch (err) {
+      const code = (err as { code?: string })?.code || '';
+      if (code === 'auth/too-many-requests') {
+        setVerifyNotice({
+          type: 'err',
+          text: 'Verification email was already sent recently. Check your inbox or spam folder.',
+        });
+      } else {
+        setVerifyNotice({
+          type: 'err',
+          text: 'Could not send verification email right now. Please try again in a moment.',
+        });
+      }
+    } finally {
+      setSendingVerify(false);
+    }
+  };
+
+  const handleRefreshVerification = async () => {
+    if (!user) return;
+    setCheckingVerify(true);
+    setVerifyNotice(null);
+    try {
+      await user.reload();
+      await user.getIdToken(true);
+      const refreshed = auth.currentUser;
+      if (refreshed) {
+        setUser(refreshed);
+        const ok = await checkIsAdminUser(
+          refreshed.uid,
+          refreshed.email,
+          refreshed.emailVerified
+        );
+        setIsAdmin(ok);
+        if (!ok) {
+          setVerifyNotice({
+            type: 'err',
+            text: refreshed.emailVerified
+              ? 'Email verified, but this account is not listed as an authorized administrator.'
+              : 'Your email is not marked verified yet. Open the link from your inbox and try again.',
+          });
+        }
+      }
+    } catch {
+      setVerifyNotice({
+        type: 'err',
+        text: 'Could not refresh account status. Please sign out and sign in again.',
+      });
+    } finally {
+      setCheckingVerify(false);
+    }
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !user.email) return;
+    setPwNotice(null);
+
+    if (!currentPw) {
+      setPwNotice({ type: 'err', text: 'Enter your current password.' });
+      return;
+    }
+    if (newPw.length < 8) {
+      setPwNotice({ type: 'err', text: 'New password must be at least 8 characters long.' });
+      return;
+    }
+    if (newPw !== confirmPw) {
+      setPwNotice({ type: 'err', text: 'New password and confirmation do not match.' });
+      return;
+    }
+    if (newPw === currentPw) {
+      setPwNotice({ type: 'err', text: 'Choose a new password different from your current one.' });
+      return;
+    }
+
+    setUpdatingPw(true);
+    try {
+      const credential = EmailAuthProvider.credential(user.email, currentPw);
+      await reauthenticateWithCredential(user, credential);
+      await updatePassword(user, newPw);
+      setCurrentPw('');
+      setNewPw('');
+      setConfirmPw('');
+      setPwNotice({ type: 'ok', text: 'Password updated successfully.' });
+      notify('Admin password updated.');
+    } catch (err) {
+      const code = (err as { code?: string })?.code || '';
+      if (code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
+        setPwNotice({ type: 'err', text: 'Current password is incorrect.' });
+      } else if (code === 'auth/weak-password') {
+        setPwNotice({ type: 'err', text: 'Please choose a stronger password.' });
+      } else if (code === 'auth/too-many-requests') {
+        setPwNotice({ type: 'err', text: 'Too many attempts. Please wait and try again.' });
+      } else {
+        setPwNotice({ type: 'err', text: 'Could not update password. Please try again.' });
+      }
+    } finally {
+      setUpdatingPw(false);
+    }
+  };
+
+  const handleChangeAdminEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !user.email) return;
+    setEmailNotice(null);
+
+    const targetEmail = newLoginEmail.trim().toLowerCase();
+    if (!targetEmail || !targetEmail.includes('@')) {
+      setEmailNotice({ type: 'err', text: 'Enter a valid new administrator email address.' });
+      return;
+    }
+    if (targetEmail === user.email.toLowerCase()) {
+      setEmailNotice({ type: 'err', text: 'New email must be different from your current email.' });
+      return;
+    }
+    if (!emailCurrentPw) {
+      setEmailNotice({ type: 'err', text: 'Enter your current password to confirm this change.' });
+      return;
+    }
+
+    setUpdatingEmail(true);
+    try {
+      const credential = EmailAuthProvider.credential(user.email, emailCurrentPw);
+      await reauthenticateWithCredential(user, credential);
+      await verifyBeforeUpdateEmail(user, targetEmail);
+      setNewLoginEmail('');
+      setEmailCurrentPw('');
+      setEmailNotice({
+        type: 'ok',
+        text: `Confirmation link sent to ${targetEmail}. Once confirmed, sign in using your new email address.`,
+      });
+      notify('Verification link sent to your new admin email.');
+    } catch (err) {
+      const code = (err as { code?: string })?.code || '';
+      if (code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
+        setEmailNotice({ type: 'err', text: 'Current password is incorrect.' });
+      } else if (code === 'auth/email-already-in-use') {
+        setEmailNotice({ type: 'err', text: 'That email address is already registered to another account.' });
+      } else if (code === 'auth/invalid-email') {
+        setEmailNotice({ type: 'err', text: 'Please enter a valid email address.' });
+      } else if (code === 'auth/too-many-requests') {
+        setEmailNotice({ type: 'err', text: 'Too many requests. Please wait a moment and try again.' });
+      } else {
+        setEmailNotice({
+          type: 'err',
+          text: 'Could not update email right now. Please try again.',
+        });
+      }
+    } finally {
+      setUpdatingEmail(false);
+    }
+  };
+
+  const handleAddAdmin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingAdmin(true);
+    try {
+      await addAdminRecord(newAdminUid, newAdminEmail);
+      setNewAdminUid('');
+      setNewAdminEmail('');
+      const refreshed = await fetchAdminsForOwner();
+      setAdminsList(refreshed);
+      notify('Authorized admin added.');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not add admin.', 'err');
+    } finally {
+      setSavingAdmin(false);
+    }
+  };
+
+  const handleRemoveAdmin = async (uid: string, email: string) => {
+    if (!window.confirm(`Revoke admin access for ${email || uid}?`)) return;
+    try {
+      await removeAdminRecord(uid);
+      setAdminsList((prev) => prev.filter((a) => a.uid !== uid));
+      notify('Admin access revoked.');
+    } catch {
+      notify('Could not revoke admin access.', 'err');
     }
   };
 
@@ -590,57 +878,213 @@ export function AdminStudio({
     );
   }
 
-  if (!user || !isAdmin) {
+  if (user && !isAdmin) {
+    const isUnverifiedOwner =
+      user.email?.toLowerCase() === 'mrhostxs@gmail.com' && !user.emailVerified;
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[#130D09] px-6 text-[#F5EFE6]">
-        <div className="w-full max-w-md border border-[#C9A25B]/35 bg-[#1A120C] p-10 text-center shadow-[0_28px_70px_rgba(0,0,0,0.7)]">
-          <div className="mx-auto mb-5 flex justify-center">
-            <BrandCrest size={60} />
+      <div className="flex min-h-dvh flex-col items-center justify-center bg-[#130D09] px-5 py-10 text-[#F5EFE6]">
+        <div className="w-full max-w-md rounded-3xl border border-[#9E2438]/45 bg-[#1A120C] p-8 text-center shadow-[0_28px_70px_rgba(0,0,0,0.72)] sm:p-10">
+          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full border border-[#9E2438]/55 bg-[#2E0E15] text-[#F4B4BF]">
+            <ShieldAlert size={26} />
           </div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-[#C9A25B]">
-            slrspirits.com/admin
+          <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-[#E57384]">
+            {isUnverifiedOwner ? 'Email Verification Needed' : 'Restricted Area'}
           </p>
-          <h1 className="slr-gold-text mt-2 font-display text-3xl font-semibold">
-            Admin Studio
+          <h1 className="mt-2 font-display text-3xl font-semibold text-[#F5EFE6]">
+            {isUnverifiedOwner ? 'Verify Admin Email' : 'Access Restricted'}
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-[#B8A896]">
-            Sign in with your authorized Google account to manage products, multi-photo uploads, hero banners, boutiques, and contact details.
+            {isUnverifiedOwner ? (
+              <>
+                Your administrator email <span className="font-medium text-[#E5D8C5]">{user.email}</span> is not yet verified. Verify it once to unlock the SLR Admin Studio.
+              </>
+            ) : (
+              <>
+                The signed-in account <span className="font-medium text-[#E5D8C5]">{user.email}</span> is not authorized to open the SLR Admin Studio.
+              </>
+            )}
           </p>
-
-          {(authError || (user && !isAdmin)) && (
-            <div className="mt-5 flex items-start gap-2 border border-[#9E2438]/60 bg-[#2E0E15] p-3.5 text-left text-xs text-[#F4B4BF]">
-              <AlertCircle size={15} className="mt-0.5 shrink-0" />
-              <span>
-                {authError ||
-                  `Account ${user?.email} is not listed as an admin for this storefront.`}
-              </span>
+          {authError && !isUnverifiedOwner && (
+            <p className="mt-3 text-xs text-[#F4B4BF]">{authError}</p>
+          )}
+          {verifyNotice && (
+            <div
+              className={`mt-4 rounded-xl border p-3 text-left text-xs ${
+                verifyNotice.type === 'ok'
+                  ? 'border-[#3E8F72]/60 bg-[#12261F] text-[#9BE3C7]'
+                  : 'border-[#9E2438]/60 bg-[#2E0E15] text-[#F4B4BF]'
+              }`}
+            >
+              {verifyNotice.text}
             </div>
           )}
-
           <div className="mt-7 flex flex-col gap-3">
-            <button
-              type="button"
-              disabled={signingIn}
-              onClick={handleGoogleSignIn}
-              className="min-h-[48px] w-full cursor-pointer border border-[#E3C180] bg-[#C9A25B] px-6 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#130D09] transition-colors hover:bg-[#E3C180] disabled:opacity-60"
-            >
-              {signingIn ? 'Signing in...' : 'Sign in with Google'}
-            </button>
-
-            {user && (
+            {isUnverifiedOwner && (
+              <>
+                <button
+                  type="button"
+                  disabled={sendingVerify}
+                  onClick={() => void handleSendVerification()}
+                  className="slr-btn-gold inline-flex min-h-[46px] w-full cursor-pointer items-center justify-center gap-2 px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em] disabled:opacity-60"
+                >
+                  <Mail size={14} />
+                  {sendingVerify ? 'Sending...' : 'Send Verification Email'}
+                </button>
+                <button
+                  type="button"
+                  disabled={checkingVerify}
+                  onClick={() => void handleRefreshVerification()}
+                  className="slr-btn-glass inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] disabled:opacity-60"
+                >
+                  <RefreshCw size={14} />
+                  {checkingVerify ? 'Checking...' : 'I Verified — Refresh'}
+                </button>
+              </>
+            )}
+            {!isUnverifiedOwner && onOpenAccount && (
               <button
                 type="button"
-                onClick={() => void signOut(auth)}
-                className="cursor-pointer border border-[#C9A25B]/35 px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#E5D8C5] hover:border-[#E3C180]"
+                onClick={onOpenAccount}
+                className="slr-btn-gold min-h-[46px] w-full cursor-pointer px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em]"
               >
-                Sign Out
+                Go to My Account
               </button>
             )}
-
+            <button
+              type="button"
+              onClick={() => {
+                setAuthError('');
+                setVerifyNotice(null);
+                void signOut(auth);
+              }}
+              className="slr-btn-glass min-h-[44px] w-full cursor-pointer px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.14em]"
+            >
+              Sign Out &amp; Switch Account
+            </button>
             <button
               type="button"
               onClick={onExitAdmin}
-              className="mt-2 cursor-pointer text-xs font-medium text-[#B8A896] underline-offset-4 hover:text-[#E3C180] hover:underline"
+              className="mt-1 cursor-pointer text-xs font-medium text-[#B8A896] underline-offset-4 hover:text-[#E3C180] hover:underline"
+            >
+              Return to Storefront
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="flex min-h-dvh flex-col items-center justify-center bg-[#130D09] px-5 py-10 text-[#F5EFE6]">
+        <div className="w-full max-w-md rounded-3xl border border-[#C9A25B]/35 bg-[#1A120C] p-8 shadow-[0_28px_70px_rgba(0,0,0,0.72)] sm:p-10">
+          <div className="text-center">
+            <div className="mx-auto mb-5 flex justify-center">
+              <BrandCrest size={58} />
+            </div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-[#C9A25B]">
+              Authorized Personnel Only
+            </p>
+            <h1 className="slr-gold-text mt-2 font-display text-3xl font-semibold">
+              Admin Sign In
+            </h1>
+            <p className="mt-2.5 text-xs leading-relaxed text-[#B8A896]">
+              Enter your administrator email and password to manage the SLR Spirits storefront.
+            </p>
+          </div>
+
+          {authError && (
+            <div className="mt-5 space-y-2.5 rounded-xl border border-[#9E2438]/60 bg-[#2E0E15] p-3.5 text-left text-xs text-[#F4B4BF]">
+              <div className="flex items-start gap-2">
+                <AlertCircle size={15} className="mt-0.5 shrink-0" />
+                <span>{authError}</span>
+              </div>
+              {emailProviderDisabled && (
+                <div className="flex flex-wrap gap-x-4 gap-y-1.5 pl-5 pt-0.5">
+                  <a
+                    href="https://console.firebase.google.com/project/teak-bedrock-wn2tx/authentication/providers"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-semibold text-[#E3C180] underline underline-offset-4 hover:text-[#F5EFE6]"
+                  >
+                    1. Enable Email/Password
+                    <ExternalLink size={11} />
+                  </a>
+                  <a
+                    href="https://console.firebase.google.com/project/teak-bedrock-wn2tx/authentication/users"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-semibold text-[#E3C180] underline underline-offset-4 hover:text-[#F5EFE6]"
+                  >
+                    2. Add Admin User
+                    <ExternalLink size={11} />
+                  </a>
+                </div>
+              )}
+            </div>
+          )}
+
+          <form onSubmit={handleEmailSignIn} className="mt-6 space-y-4">
+            <div>
+              <label htmlFor="admin-email" className={labelClass}>
+                Admin Email
+              </label>
+              <input
+                id="admin-email"
+                type="email"
+                autoComplete="username"
+                required
+                value={loginEmail}
+                onChange={(e) => setLoginEmail(e.target.value)}
+                placeholder="Enter administrator email"
+                className="w-full rounded-xl border border-[#C9A25B]/28 bg-[#130D09] px-4 py-3 text-base text-[#F5EFE6] placeholder:text-[#7E6E5D] focus:border-[#E3C180] focus:outline-none sm:text-sm"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="admin-password" className={labelClass}>
+                Password
+              </label>
+              <div className="relative">
+                <input
+                  id="admin-password"
+                  type={showLoginPw ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  required
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  placeholder="Enter password"
+                  className="w-full rounded-xl border border-[#C9A25B]/28 bg-[#130D09] py-3 pl-4 pr-11 text-base text-[#F5EFE6] placeholder:text-[#7E6E5D] focus:border-[#E3C180] focus:outline-none sm:text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowLoginPw((v) => !v)}
+                  aria-label={showLoginPw ? 'Hide password' : 'Show password'}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-[#9E8E7B] hover:text-[#E3C180]"
+                >
+                  {showLoginPw ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={signingIn}
+              className="slr-btn-gold mt-2 min-h-[48px] w-full cursor-pointer px-6 py-3 text-xs font-semibold uppercase tracking-[0.18em] disabled:opacity-60"
+            >
+              {signingIn ? 'Verifying...' : 'Sign In to Admin Studio'}
+            </button>
+          </form>
+
+          <p className="mt-5 text-center text-[11px] text-[#8F7E6C]">
+            Fixed administrator credentials only. Public registration is disabled.
+          </p>
+
+          <div className="mt-4 text-center">
+            <button
+              type="button"
+              onClick={onExitAdmin}
+              className="cursor-pointer text-xs font-medium text-[#B8A896] underline-offset-4 hover:text-[#E3C180] hover:underline"
             >
               Return to Live Storefront
             </button>
@@ -666,6 +1110,7 @@ export function AdminStudio({
     { id: 'stores', label: 'Boutiques', icon: <MapPin size={16} /> },
     { id: 'contact', label: 'Contact Details', icon: <Phone size={16} /> },
     { id: 'reservations', label: 'Hold Requests', icon: <ClipboardList size={16} /> },
+    { id: 'security', label: 'Security & Password', icon: <Lock size={16} /> },
   ];
 
   return (
@@ -1275,6 +1720,311 @@ export function AdminStudio({
                 </table>
               </div>
             )}
+          </div>
+        )}
+
+        {/* === TAB: SECURITY & PASSWORD === */}
+        {tab === 'security' && (
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+            {/* Change Password */}
+            <form
+              onSubmit={handleChangePassword}
+              className="space-y-5 border border-[#C9A25B]/25 bg-[#1A120C] p-6 sm:p-8 lg:col-span-6"
+            >
+              <div className="flex items-start gap-3">
+                <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center border border-[#C9A25B]/35 bg-[#130D09] text-[#E3C180]">
+                  <Lock size={18} />
+                </span>
+                <div>
+                  <h2 className="font-display text-2xl font-medium text-[#F5EFE6]">
+                    Change Password
+                  </h2>
+                  <p className="mt-1 text-xs text-[#B8A896]">
+                    Update the password for <span className="text-[#E3C180]">{user.email}</span>. Re-authentication is required for security.
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="pw-current" className={labelClass}>
+                  Current Password
+                </label>
+                <div className="relative">
+                  <input
+                    id="pw-current"
+                    type={showCurrentPw ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    required
+                    value={currentPw}
+                    onChange={(e) => setCurrentPw(e.target.value)}
+                    placeholder="Enter current password"
+                    className={`${inputClass} pr-10`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowCurrentPw((v) => !v)}
+                    aria-label={showCurrentPw ? 'Hide current password' : 'Show current password'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-[#9E8E7B] hover:text-[#E3C180]"
+                  >
+                    {showCurrentPw ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="pw-new" className={labelClass}>
+                  New Password (min 8 characters)
+                </label>
+                <div className="relative">
+                  <input
+                    id="pw-new"
+                    type={showNewPw ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    required
+                    minLength={8}
+                    value={newPw}
+                    onChange={(e) => setNewPw(e.target.value)}
+                    placeholder="Create a strong password"
+                    className={`${inputClass} pr-10`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPw((v) => !v)}
+                    aria-label={showNewPw ? 'Hide new password' : 'Show new password'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-[#9E8E7B] hover:text-[#E3C180]"
+                  >
+                    {showNewPw ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="pw-confirm" className={labelClass}>
+                  Confirm New Password
+                </label>
+                <input
+                  id="pw-confirm"
+                  type="password"
+                  autoComplete="new-password"
+                  required
+                  value={confirmPw}
+                  onChange={(e) => setConfirmPw(e.target.value)}
+                  placeholder="Re-enter new password"
+                  className={inputClass}
+                />
+              </div>
+
+              {pwNotice && (
+                <div
+                  className={`flex items-start gap-2 border p-3.5 text-xs ${
+                    pwNotice.type === 'ok'
+                      ? 'border-[#3E8F72]/60 bg-[#12261F] text-[#9BE3C7]'
+                      : 'border-[#9E2438]/60 bg-[#2E0E15] text-[#F4B4BF]'
+                  }`}
+                >
+                  {pwNotice.type === 'ok' ? (
+                    <Check size={14} className="mt-0.5 shrink-0" />
+                  ) : (
+                    <AlertCircle size={14} className="mt-0.5 shrink-0" />
+                  )}
+                  <span>{pwNotice.text}</span>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={updatingPw}
+                className="cursor-pointer border border-[#E3C180] bg-[#C9A25B] px-7 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-[#130D09] hover:bg-[#E3C180] disabled:opacity-60"
+              >
+                {updatingPw ? 'Updating...' : 'Update Password'}
+              </button>
+            </form>
+
+            {/* Change Admin Email */}
+            <form
+              onSubmit={handleChangeAdminEmail}
+              className="space-y-5 border border-[#C9A25B]/25 bg-[#1A120C] p-6 sm:p-8 lg:col-span-6"
+            >
+              <div className="flex items-start gap-3">
+                <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center border border-[#C9A25B]/35 bg-[#130D09] text-[#E3C180]">
+                  <Mail size={18} />
+                </span>
+                <div>
+                  <h2 className="font-display text-2xl font-medium text-[#F5EFE6]">
+                    Change Admin Email
+                  </h2>
+                  <p className="mt-1 text-xs text-[#B8A896]">
+                    Switch your login email from <span className="text-[#E3C180]">{user.email}</span> to a new address. A verification link will be sent before it switches.
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="email-new" className={labelClass}>
+                  New Administrator Email
+                </label>
+                <input
+                  id="email-new"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={newLoginEmail}
+                  onChange={(e) => setNewLoginEmail(e.target.value)}
+                  placeholder="Enter new admin email"
+                  className={inputClass}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="email-current-pw" className={labelClass}>
+                  Current Password
+                </label>
+                <div className="relative">
+                  <input
+                    id="email-current-pw"
+                    type={showEmailCurrentPw ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    required
+                    value={emailCurrentPw}
+                    onChange={(e) => setEmailCurrentPw(e.target.value)}
+                    placeholder="Confirm with current password"
+                    className={`${inputClass} pr-10`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowEmailCurrentPw((v) => !v)}
+                    aria-label={showEmailCurrentPw ? 'Hide password' : 'Show password'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-[#9E8E7B] hover:text-[#E3C180]"
+                  >
+                    {showEmailCurrentPw ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </div>
+              </div>
+
+              {emailNotice && (
+                <div
+                  className={`flex items-start gap-2 border p-3.5 text-xs ${
+                    emailNotice.type === 'ok'
+                      ? 'border-[#3E8F72]/60 bg-[#12261F] text-[#9BE3C7]'
+                      : 'border-[#9E2438]/60 bg-[#2E0E15] text-[#F4B4BF]'
+                  }`}
+                >
+                  {emailNotice.type === 'ok' ? (
+                    <Check size={14} className="mt-0.5 shrink-0" />
+                  ) : (
+                    <AlertCircle size={14} className="mt-0.5 shrink-0" />
+                  )}
+                  <span>{emailNotice.text}</span>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={updatingEmail}
+                className="cursor-pointer border border-[#C9A25B]/65 bg-transparent px-7 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-[#E3C180] hover:bg-[#C9A25B] hover:text-[#130D09] disabled:opacity-60"
+              >
+                {updatingEmail ? 'Sending Link...' : 'Send Confirmation Link'}
+              </button>
+            </form>
+
+            {/* Authorized Admins Registry */}
+            <div className="space-y-5 border border-[#C9A25B]/25 bg-[#1A120C] p-6 sm:p-8 lg:col-span-12">
+              <div className="flex items-start gap-3">
+                <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center border border-[#C9A25B]/35 bg-[#130D09] text-[#E3C180]">
+                  <ShieldCheck size={18} />
+                </span>
+                <div>
+                  <h2 className="font-display text-2xl font-medium text-[#F5EFE6]">
+                    Authorized Admins
+                  </h2>
+                  <p className="mt-1 text-xs text-[#B8A896]">
+                    Only verified accounts listed here (plus the primary owner) can access this studio.
+                  </p>
+                </div>
+              </div>
+
+              <form onSubmit={handleAddAdmin} className="space-y-3 border border-[#C9A25B]/18 bg-[#130D09] p-4">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#C9A25B]">
+                  Grant Admin Access
+                </p>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <input
+                    type="text"
+                    required
+                    value={newAdminUid}
+                    onChange={(e) => setNewAdminUid(e.target.value)}
+                    placeholder="Firebase User UID"
+                    className={inputClass}
+                  />
+                  <input
+                    type="email"
+                    required
+                    value={newAdminEmail}
+                    onChange={(e) => setNewAdminEmail(e.target.value)}
+                    placeholder="Admin Email"
+                    className={inputClass}
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={savingAdmin}
+                  className="inline-flex cursor-pointer items-center gap-1.5 border border-[#C9A25B]/55 px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#E3C180] hover:bg-[#C9A25B] hover:text-[#130D09] disabled:opacity-60"
+                >
+                  <UserPlus size={14} />
+                  {savingAdmin ? 'Adding...' : 'Add Admin'}
+                </button>
+              </form>
+
+              <div className="divide-y divide-[#C9A25B]/14 border border-[#C9A25B]/18 bg-[#130D09]">
+                <div className="flex items-center justify-between gap-3 px-4 py-3 text-xs">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-[#F5EFE6]">mrhostxs@gmail.com</p>
+                    <p className="text-[11px] text-[#8F7E6C]">Primary Owner</p>
+                  </div>
+                  <span className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#7FD1B2]">
+                    Protected
+                  </span>
+                </div>
+
+                {loadingAdmins ? (
+                  <p className="px-4 py-4 text-xs text-[#9E8E7B]">Loading admins...</p>
+                ) : adminsList.length === 0 ? (
+                  <p className="px-4 py-4 text-xs text-[#9E8E7B]">
+                    No additional delegated admins added yet.
+                  </p>
+                ) : (
+                  adminsList.map((adm) => (
+                    <div
+                      key={adm.uid}
+                      className="flex items-center justify-between gap-3 px-4 py-3 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-[#F5EFE6]">{adm.email}</p>
+                        <p className="truncate font-mono text-[10px] text-[#8F7E6C]">{adm.uid}</p>
+                      </div>
+                      {adm.uid === user.uid ? (
+                        <span className="shrink-0 text-[10px] uppercase tracking-[0.14em] text-[#C9A25B]">
+                          You
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => void handleRemoveAdmin(adm.uid, adm.email)}
+                          aria-label={`Remove ${adm.email}`}
+                          className="shrink-0 cursor-pointer border border-[#9E2438]/40 p-1.5 text-[#F4B4BF] hover:bg-[#2E0E15]"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="border border-[#C9A25B]/15 bg-[#130D09]/70 px-4 py-3 text-[11px] text-[#9E8E7B]">
+                Your Firebase UID: <span className="select-all font-mono text-[#E3C180]">{user.uid}</span>
+              </div>
+            </div>
           </div>
         )}
       </div>
