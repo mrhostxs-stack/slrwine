@@ -19,6 +19,7 @@ const NAV_ITEMS: { id: PageRoute; href: string; label: string }[] = [
   { id: 'collections', href: '/collections', label: 'Collections' },
   { id: 'locations', href: '/locations', label: 'Store Locator' },
   { id: 'portfolio', href: '/portfolio', label: 'Portfolio' },
+  { id: 'blog', href: '/blog', label: 'Blog' },
   { id: 'about', href: '/about', label: 'About' },
 ];
 
@@ -87,7 +88,8 @@ export function Header({
         {/* Zone 2: Crawlable primary navigation links */}
         <nav className="hidden items-center gap-5 lg:flex xl:gap-8" aria-label="Primary navigation">
           {NAV_ITEMS.map((item) => {
-            const active = currentPage === item.id;
+            const active =
+              currentPage === item.id || (item.id === 'blog' && currentPage === 'blog-post');
             return (
               <a
                 key={item.id}
@@ -148,12 +150,16 @@ export function Header({
               <ShoppingBag size={15} className="sm:h-4 sm:w-4" />
             </button>
             {cartCount > 0 && (
-              <span
+              <motion.span
+                key={cartCount}
+                initial={{ scale: 0.55, opacity: 0.7 }}
+                animate={{ scale: [1.22, 0.96, 1], opacity: 1 }}
+                transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
                 aria-hidden="true"
                 className="pointer-events-none absolute -right-1.5 -top-1.5 z-10 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border border-[#F0D7A2]/80 bg-gradient-to-b from-[#C72D46] to-[#7F1426] px-1 text-[9px] font-bold leading-none tabular-nums text-[#FFF9F2] shadow-[0_3px_10px_rgba(0,0,0,0.65)] sm:h-5 sm:min-w-[20px] sm:text-[10px]"
               >
                 {cartCount > 99 ? '99+' : cartCount}
-              </span>
+              </motion.span>
             )}
           </div>
 
@@ -193,7 +199,8 @@ export function Header({
                 Navigate
               </p>
               {NAV_ITEMS.map((item) => {
-                const active = currentPage === item.id;
+                const active =
+                  currentPage === item.id || (item.id === 'blog' && currentPage === 'blog-post');
                 return (
                   <a
                     key={item.id}

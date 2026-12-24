@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { User, signOut } from 'firebase/auth';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
   ArrowRight,
@@ -374,9 +374,15 @@ export function AccountView({
           })}
         </div>
 
+        <AnimatePresence mode="wait">
         {/* TAB 1: PROFILE & ADDRESS */}
         {tab === 'profile' && (
-          <form
+          <motion.form
+            key="tab-profile"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
             onSubmit={handleSaveProfile}
             className="mt-7 max-w-2xl rounded-3xl border border-[#C9A25B]/22 bg-[#1A120C] p-5 sm:mt-8 sm:p-8"
           >
@@ -485,12 +491,19 @@ export function AccountView({
             >
               {savingProfile ? 'Saving...' : 'Save Profile'}
             </button>
-          </form>
+          </motion.form>
         )}
 
         {/* TAB 2: ORDER HISTORY */}
         {tab === 'orders' && (
-          <div className="mt-8">
+          <motion.div
+            key="tab-orders"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+            className="mt-8"
+          >
             {loadingOrders ? (
               <div className="rounded-3xl border border-[#C9A25B]/20 bg-[#1A120C] p-12 text-center text-sm text-[#B8A896]">
                 Loading your booking history...
@@ -518,12 +531,15 @@ export function AccountView({
               </div>
             ) : (
               <div className="space-y-4">
-                {orders.map((ord) => {
+                {orders.map((ord, idx) => {
                   const st = statusMeta(ord.status);
                   return (
-                    <div
+                    <motion.div
                       key={ord.id || ord.reference}
-                      className="flex flex-col justify-between gap-4 rounded-2xl border border-[#C9A25B]/20 bg-[#1A120C] p-5 sm:flex-row sm:items-center"
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.36, delay: Math.min(idx * 0.05, 0.25), ease: [0.16, 1, 0.3, 1] }}
+                      className="flex flex-col justify-between gap-4 rounded-2xl border border-[#C9A25B]/20 bg-[#1A120C] p-5 transition-colors hover:border-[#C9A25B]/45 sm:flex-row sm:items-center"
                     >
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-3 text-xs">
@@ -545,17 +561,24 @@ export function AccountView({
                         <span className={`h-2 w-2 rounded-full ${st.dot}`} />
                         <span className={st.text}>{st.label}</span>
                       </div>
-                    </div>
+                    </motion.div>
                   );
                 })}
               </div>
             )}
-          </div>
+          </motion.div>
         )}
 
         {/* TAB 3: SAVED WISHLIST */}
         {tab === 'wishlist' && (
-          <div className="mt-8">
+          <motion.div
+            key="tab-wishlist"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+            className="mt-8"
+          >
             {wishlist.length === 0 ? (
               <div className="rounded-3xl border border-[#C9A25B]/20 bg-[#1A120C] px-6 py-16 text-center">
                 <Heart size={28} className="mx-auto text-[#C9A25B]" />
@@ -575,13 +598,16 @@ export function AccountView({
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4">
-                {wishlist.map((item) => {
+                {wishlist.map((item, idx) => {
                   const liveProduct = products.find((p) => p.id === item.productId);
                   const photo = liveProduct?.imageUrl || liveProduct?.primaryImage || item.imageUrl;
                   return (
-                    <div
+                    <motion.div
                       key={item.productId}
-                      className="group flex flex-col overflow-hidden rounded-2xl border border-[#C9A25B]/20 bg-[#1A120C]"
+                      initial={{ opacity: 0, y: 14 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.36, delay: Math.min(idx * 0.05, 0.25), ease: [0.16, 1, 0.3, 1] }}
+                      className="group flex flex-col overflow-hidden rounded-2xl border border-[#C9A25B]/20 bg-[#1A120C] transition-all duration-300 hover:-translate-y-1 hover:border-[#C9A25B]/55"
                     >
                       <button
                         type="button"
@@ -643,13 +669,14 @@ export function AccountView({
                           </button>
                         </div>
                       </div>
-                    </div>
+                    </motion.div>
                   );
                 })}
               </div>
             )}
-          </div>
+          </motion.div>
         )}
+        </AnimatePresence>
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
   Calendar,
@@ -252,12 +252,19 @@ export function ProductDetailView({
                 <div className="relative overflow-hidden rounded-3xl border border-[#C9A25B]/28 bg-gradient-to-b from-[#1D140E] via-[#130D09] to-[#0E0906] p-4 shadow-[0_30px_70px_rgba(0,0,0,0.68)] sm:p-5">
                   <div className="relative flex aspect-[3/4] w-full items-center justify-center overflow-hidden rounded-2xl border border-[#C9A25B]/15 bg-[#120C08]">
                     {gallery.length > 0 ? (
-                      <img
-                        src={gallery[activeImg]?.url}
-                        alt={gallery[activeImg]?.alt || `${product.name} — ${product.brand}`}
-                        referrerPolicy="no-referrer"
-                        className="h-full w-full object-cover object-center transition-transform duration-700 hover:scale-[1.03]"
-                      />
+                      <AnimatePresence mode="wait">
+                        <motion.img
+                          key={gallery[activeImg]?.url || activeImg}
+                          src={gallery[activeImg]?.url}
+                          alt={gallery[activeImg]?.alt || `${product.name} — ${product.brand}`}
+                          referrerPolicy="no-referrer"
+                          initial={{ opacity: 0, scale: 1.03 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={{ opacity: 0, scale: 0.99 }}
+                          transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                          className="h-full w-full object-cover object-center transition-transform duration-700 hover:scale-[1.03]"
+                        />
+                      </AnimatePresence>
                     ) : (
                       <div className="w-full max-w-[260px] p-6">
                         <BottleArtwork product={product} />
@@ -631,35 +638,51 @@ export function ProductDetailView({
       {/* Tasting Profile & Cellar Specifications */}
       <section className="border-b border-[#C9A25B]/15 bg-[#0F0A07] py-16 lg:py-20">
         <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 xl:px-12 2xl:max-w-[1600px]">
-          <div className="mb-10 max-w-2xl">
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.3 }}
+            transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+            className="mb-10 max-w-2xl"
+          >
             <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#C9A25B]">
               Sommelier&apos;s Ledger
             </p>
             <h2 className="mt-2 font-display text-2xl font-semibold text-[#F5EFE6] sm:text-3xl">
               Tasting Profile &amp; Bottle Specifications
             </h2>
-          </div>
+          </motion.div>
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
             {[
               { label: 'Nose', value: product.tastingNotes.nose },
               { label: 'Palate', value: product.tastingNotes.palate },
               { label: 'Finish', value: product.tastingNotes.finish },
-            ].map((note) => (
-              <div
+            ].map((note, idx) => (
+              <motion.div
                 key={note.label}
-                className="rounded-2xl border border-[#C9A25B]/20 bg-gradient-to-b from-[#1A120C] to-[#130D09] p-6"
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.25 }}
+                transition={{ duration: 0.52, delay: idx * 0.08, ease: [0.16, 1, 0.3, 1] }}
+                className="rounded-2xl border border-[#C9A25B]/20 bg-gradient-to-b from-[#1A120C] to-[#130D09] p-6 transition-colors duration-300 hover:border-[#C9A25B]/45"
               >
                 <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-[#E3C180]">
                   {note.label}
                 </p>
                 <div className="my-3 h-px w-10 bg-gradient-to-r from-[#C9A25B] to-transparent" />
                 <p className="text-sm leading-relaxed text-[#D0C0AC]">{note.value}</p>
-              </div>
+              </motion.div>
             ))}
           </div>
 
-          <div className="mt-8 grid grid-cols-1 gap-5 rounded-3xl border border-[#C9A25B]/18 bg-[#150E0A] p-5 sm:grid-cols-2 sm:p-6 lg:grid-cols-4 lg:p-8">
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.56, ease: [0.16, 1, 0.3, 1] }}
+            className="mt-8 grid grid-cols-1 gap-5 rounded-3xl border border-[#C9A25B]/18 bg-[#150E0A] p-5 sm:grid-cols-2 sm:p-6 lg:grid-cols-4 lg:p-8"
+          >
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9C8B79]">
                 House / Producer
@@ -689,7 +712,7 @@ export function ProductDetailView({
                 <span>{product.availableCities.join(', ')}</span>
               </p>
             </div>
-          </div>
+          </motion.div>
         </div>
       </section>
 
@@ -721,12 +744,16 @@ export function ProductDetailView({
             </div>
 
             <div className="grid grid-cols-2 gap-3.5 sm:gap-6 lg:grid-cols-4">
-              {relatedProducts.map((item) => {
+              {relatedProducts.map((item, idx) => {
                 const imgUrl = item.primaryImage || item.imageUrl;
                 return (
-                  <article
+                  <motion.article
                     key={item.id}
-                    className="group flex flex-col overflow-hidden rounded-2xl border border-[#C9A25B]/20 bg-[#1A120C] transition-all duration-300 hover:-translate-y-1 hover:border-[#E3C180]/55"
+                    initial={{ opacity: 0, y: 18 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.2 }}
+                    transition={{ duration: 0.48, delay: idx * 0.06, ease: [0.16, 1, 0.3, 1] }}
+                    className="group relative flex flex-col overflow-hidden rounded-2xl border border-[#C9A25B]/20 bg-[#1A120C] transition-all duration-300 hover:-translate-y-1 hover:border-[#E3C180]/55"
                   >
                     <a
                       href={`/product/${encodeURIComponent(item.id)}`}
@@ -790,7 +817,7 @@ export function ProductDetailView({
                         </button>
                       </div>
                     </div>
-                  </article>
+                  </motion.article>
                 );
               })}
             </div>

@@ -3,8 +3,10 @@ import { User, onAuthStateChanged, signInWithPopup } from 'firebase/auth';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { Check } from 'lucide-react';
 import {
+  BlogPost,
   CATALOG,
   ContactSettings,
+  DEFAULT_BLOG_POSTS,
   DEFAULT_CONTACT,
   DEFAULT_HERO,
   HeroSettings,
@@ -21,6 +23,8 @@ import { auth, googleProvider } from './lib/firebase';
 import {
   addWishlistItem,
   ensureUserProfile,
+  fetchBlogBySlug,
+  fetchPublishedBlogs,
   fetchStorefrontData,
   fetchUserProfile,
   fetchWishlistForUser,
@@ -39,6 +43,7 @@ import {
 import { CartDrawer } from './components/CartDrawer';
 import { WhatsAppFab } from './components/WhatsAppFab';
 import { CookieBanner, CookieConsentChoice } from './components/CookieBanner';
+import { ScrollProgressHairline } from './components/CellarAtmosphere';
 
 const CollectionsView = lazy(() =>
   import('./components/CollectionsView').then((m) => ({ default: m.CollectionsView }))
@@ -63,6 +68,12 @@ const LegalView = lazy(() =>
 const AccountView = lazy(() =>
   import('./components/AccountView').then((m) => ({ default: m.AccountView }))
 );
+const BlogView = lazy(() =>
+  import('./components/BlogView').then((m) => ({ default: m.BlogView }))
+);
+const BlogArticleView = lazy(() =>
+  import('./components/BlogArticleView').then((m) => ({ default: m.BlogArticleView }))
+);
 
 function RouteLoadingFallback() {
   return (
@@ -81,55 +92,78 @@ const AGE_KEY = 'slr_spirits_age_verified';
 const CART_KEY = 'slr_spirits_cart_v1';
 const COOKIE_KEY = 'slr_spirits_cookie_consent';
 
-function parseLocation(pathname: string): { page: PageRoute; productId: string | null } {
+function parseLocation(pathname: string): {
+  page: PageRoute;
+  productId: string | null;
+  blogSlug: string | null;
+} {
   const clean = pathname.replace(/\/+$/, '');
   const lower = clean.toLowerCase();
+  if (lower.startsWith('/blog/')) {
+    const rawSlug = clean.slice('/blog/'.length).trim();
+    if (rawSlug) {
+      try {
+        return { page: 'blog-post', productId: null, blogSlug: decodeURIComponent(rawSlug) };
+      } catch {
+        return { page: 'blog-post', productId: null, blogSlug: rawSlug };
+      }
+    }
+    return { page: 'blog', productId: null, blogSlug: null };
+  }
+  if (lower === '/blog' || lower === '/journal') {
+    return { page: 'blog', productId: null, blogSlug: null };
+  }
   if (lower.startsWith('/product/')) {
     const rawId = clean.slice('/product/'.length).trim();
     if (rawId) {
       try {
-        return { page: 'product', productId: decodeURIComponent(rawId) };
+        return { page: 'product', productId: decodeURIComponent(rawId), blogSlug: null };
       } catch {
-        return { page: 'product', productId: rawId };
+        return { page: 'product', productId: rawId, blogSlug: null };
       }
     }
-    return { page: 'collections', productId: null };
+    return { page: 'collections', productId: null, blogSlug: null };
   }
   if (lower === '/admin' || lower.startsWith('/admin/')) {
-    return { page: 'admin', productId: null };
+    return { page: 'admin', productId: null, blogSlug: null };
   }
   if (lower === '/account' || lower === '/profile') {
-    return { page: 'account', productId: null };
+    return { page: 'account', productId: null, blogSlug: null };
   }
-  if (lower === '/checkout') return { page: 'checkout', productId: null };
-  if (lower === '/collections') return { page: 'collections', productId: null };
+  if (lower === '/checkout') return { page: 'checkout', productId: null, blogSlug: null };
+  if (lower === '/collections') return { page: 'collections', productId: null, blogSlug: null };
   if (lower === '/locations' || lower === '/store-locator') {
-    return { page: 'locations', productId: null };
+    return { page: 'locations', productId: null, blogSlug: null };
   }
   if (lower === '/portfolio' || lower === '/events') {
-    return { page: 'portfolio', productId: null };
+    return { page: 'portfolio', productId: null, blogSlug: null };
   }
-  if (lower === '/about') return { page: 'about', productId: null };
-  if (lower === '/contact') return { page: 'contact', productId: null };
+  if (lower === '/about') return { page: 'about', productId: null, blogSlug: null };
+  if (lower === '/contact') return { page: 'contact', productId: null, blogSlug: null };
   if (lower === '/privacy-policy' || lower === '/privacy') {
-    return { page: 'privacy-policy', productId: null };
+    return { page: 'privacy-policy', productId: null, blogSlug: null };
   }
   if (lower === '/cookie-policy' || lower === '/cookies') {
-    return { page: 'cookie-policy', productId: null };
+    return { page: 'cookie-policy', productId: null, blogSlug: null };
   }
   if (lower === '/terms' || lower === '/terms-and-conditions') {
-    return { page: 'terms', productId: null };
+    return { page: 'terms', productId: null, blogSlug: null };
   }
-  if (lower === '/disclaimer') return { page: 'disclaimer', productId: null };
+  if (lower === '/disclaimer') return { page: 'disclaimer', productId: null, blogSlug: null };
   if (lower === '/responsible-drinking') {
-    return { page: 'responsible-drinking', productId: null };
+    return { page: 'responsible-drinking', productId: null, blogSlug: null };
   }
-  return { page: 'home', productId: null };
+  return { page: 'home', productId: null, blogSlug: null };
 }
 
-function routeToPath(route: PageRoute, productId?: string | null): string {
+function routeToPath(
+  route: PageRoute,
+  productId?: string | null,
+  blogSlug?: string | null
+): string {
   if (route === 'home') return '/';
   if (route === 'product' && productId) return `/product/${encodeURIComponent(productId)}`;
+  if (route === 'blog-post' && blogSlug) return `/blog/${encodeURIComponent(blogSlug)}`;
   return `/${route}`;
 }
 
@@ -227,6 +261,17 @@ const PAGE_SEO: Record<
     label: 'Admin',
     noindex: true,
   },
+  blog: {
+    title: 'The Cellar Journal — Stories & Tasting Guides | SLR Spirits',
+    description:
+      'Read curated essays on single malt whisky maturation, grand cru Bordeaux cellaring, Champagne stemware, and luxury pairing guides from SLR Spirits.',
+    label: 'Blog',
+  },
+  'blog-post': {
+    title: 'Cellar Journal Article | SLR Spirits',
+    description: 'Expert tasting notes and luxury spirits stories from SLR Spirits.',
+    label: 'Article',
+  },
 };
 
 function upsertMeta(selector: string, attrs: Record<string, string>, content: string) {
@@ -260,6 +305,11 @@ export default function App() {
   const [activeProductId, setActiveProductId] = useState<string | null>(
     initialLoc.productId
   );
+  const [activeBlogSlug, setActiveBlogSlug] = useState<string | null>(
+    initialLoc.blogSlug
+  );
+  const [blogPosts, setBlogPosts] = useState<BlogPost[]>(DEFAULT_BLOG_POSTS);
+  const [fetchedBlogPost, setFetchedBlogPost] = useState<BlogPost | null>(null);
   const [verified, setVerified] = useState<boolean>(() => {
     try {
       return sessionStorage.getItem(AGE_KEY) === 'true';
@@ -281,6 +331,21 @@ export default function App() {
     currentPage === 'product' && activeProductId
       ? products.find((p) => p.id === activeProductId) ?? null
       : null;
+
+  const activeBlogPost = useMemo(() => {
+    if (currentPage !== 'blog-post' || !activeBlogSlug) return null;
+    const fromList = blogPosts.find(
+      (b) => b.slug === activeBlogSlug || b.id === activeBlogSlug
+    );
+    if (fromList) return fromList;
+    if (
+      fetchedBlogPost &&
+      (fetchedBlogPost.slug === activeBlogSlug || fetchedBlogPost.id === activeBlogSlug)
+    ) {
+      return fetchedBlogPost;
+    }
+    return null;
+  }, [currentPage, activeBlogSlug, blogPosts, fetchedBlogPost]);
 
   // Persistent multi-product Cart & 3-Step Booking Checkout
   const [cart, setCart] = useState<CartItem[]>(() => {
@@ -381,30 +446,55 @@ export default function App() {
     setUsingCloudProducts(data.usingCloudProducts);
   }, []);
 
+  const refreshBlogs = useCallback(async () => {
+    const res = await fetchPublishedBlogs();
+    setBlogPosts(res.posts);
+  }, []);
+
   useEffect(() => {
     void refreshStorefront();
-  }, [refreshStorefront]);
+    void refreshBlogs();
+  }, [refreshStorefront, refreshBlogs]);
+
+  useEffect(() => {
+    if (currentPage === 'blog-post' && activeBlogSlug && !activeBlogPost) {
+      let cancelled = false;
+      void fetchBlogBySlug(activeBlogSlug).then((found) => {
+        if (!cancelled && found) setFetchedBlogPost(found);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+  }, [currentPage, activeBlogSlug, activeBlogPost]);
 
   useEffect(() => {
     const onPopState = () => {
       const next = parseLocation(window.location.pathname);
       setCurrentPage(next.page);
       setActiveProductId(next.productId);
+      setActiveBlogSlug(next.blogSlug);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Dynamic per-route SEO meta, canonical URL, and robots directive
+  // Dynamic per-route SEO meta, canonical URL, keywords, and robots directive
   useEffect(() => {
     const baseMeta = PAGE_SEO[currentPage] ?? PAGE_SEO.home;
     const origin = window.location.origin;
-    const pathname = routeToPath(currentPage, activeProductId);
-    const canonicalUrl = `${origin}${pathname}`;
+    const pathname = routeToPath(currentPage, activeProductId, activeBlogSlug);
+    const defaultCanonical = `${origin}${pathname}`;
+    const canonicalUrl =
+      currentPage === 'blog-post' && activeBlogPost?.canonicalUrl?.trim()
+        ? activeBlogPost.canonicalUrl.trim()
+        : defaultCanonical;
 
     const title =
       currentPage === 'product' && activeProduct
         ? `${activeProduct.name} | SLR Spirits`
+        : currentPage === 'blog-post' && activeBlogPost
+        ? activeBlogPost.metaTitle?.trim() || `${activeBlogPost.title} | SLR Spirits`
         : baseMeta.title;
     const description =
       currentPage === 'product' && activeProduct
@@ -412,22 +502,41 @@ export default function App() {
             0,
             160
           )
+        : currentPage === 'blog-post' && activeBlogPost
+        ? (activeBlogPost.metaDescription?.trim() || activeBlogPost.excerpt).slice(0, 260)
         : baseMeta.description;
     const ogImg =
       currentPage === 'product' && activeProduct
         ? activeProduct.primaryImage || activeProduct.imageUrl
+        : currentPage === 'blog-post' && activeBlogPost?.coverImage
+        ? activeBlogPost.coverImage
         : undefined;
+    const shouldNoindex =
+      Boolean(baseMeta.noindex) ||
+      (currentPage === 'blog-post' && Boolean(activeBlogPost?.noindex));
 
     document.title = title;
     upsertMeta('meta[name="description"]', { name: 'description' }, description);
     upsertMeta(
       'meta[name="robots"]',
       { name: 'robots' },
-      baseMeta.noindex ? 'noindex, nofollow' : 'index, follow'
+      shouldNoindex ? 'noindex, nofollow' : 'index, follow'
     );
+    if (currentPage === 'blog-post' && activeBlogPost?.keywords?.length) {
+      upsertMeta(
+        'meta[name="keywords"]',
+        { name: 'keywords' },
+        activeBlogPost.keywords.join(', ')
+      );
+    }
     upsertMeta('meta[property="og:title"]', { property: 'og:title' }, title);
     upsertMeta('meta[property="og:description"]', { property: 'og:description' }, description);
     upsertMeta('meta[property="og:url"]', { property: 'og:url' }, canonicalUrl);
+    upsertMeta(
+      'meta[property="og:type"]',
+      { property: 'og:type' },
+      currentPage === 'blog-post' ? 'article' : 'website'
+    );
     if (ogImg) {
       upsertMeta(
         'meta[property="og:image"]',
@@ -443,9 +552,9 @@ export default function App() {
     upsertMeta('meta[name="twitter:title"]', { name: 'twitter:title' }, title);
     upsertMeta('meta[name="twitter:description"]', { name: 'twitter:description' }, description);
     upsertCanonical(canonicalUrl);
-  }, [currentPage, activeProductId, activeProduct]);
+  }, [currentPage, activeProductId, activeProduct, activeBlogSlug, activeBlogPost]);
 
-  // Dynamic JSON-LD structured data for BreadcrumbList and live Product catalog
+  // Dynamic JSON-LD structured data for BreadcrumbList, Product catalog, and BlogPosting
   useEffect(() => {
     const scriptId = 'slr-dynamic-jsonld';
     const existing = document.getElementById(scriptId);
@@ -457,7 +566,7 @@ export default function App() {
 
     const origin = window.location.origin;
     const meta = PAGE_SEO[currentPage] ?? PAGE_SEO.home;
-    const currentUrl = `${origin}${routeToPath(currentPage, activeProductId)}`;
+    const currentUrl = `${origin}${routeToPath(currentPage, activeProductId, activeBlogSlug)}`;
 
     const breadcrumbItems = [
       {
@@ -479,6 +588,21 @@ export default function App() {
           '@type': 'ListItem',
           position: 3,
           name: activeProduct.name,
+          item: currentUrl,
+        }
+      );
+    } else if (currentPage === 'blog-post' && activeBlogPost) {
+      breadcrumbItems.push(
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: 'Blog',
+          item: `${origin}/blog`,
+        },
+        {
+          '@type': 'ListItem',
+          position: 3,
+          name: activeBlogPost.title,
           item: currentUrl,
         }
       );
@@ -583,6 +707,33 @@ export default function App() {
       );
     }
 
+    if (currentPage === 'blog-post' && activeBlogPost) {
+      graph.push({
+        '@type': 'BlogPosting',
+        headline: activeBlogPost.metaTitle?.trim() || activeBlogPost.title,
+        description: activeBlogPost.metaDescription?.trim() || activeBlogPost.excerpt,
+        datePublished: activeBlogPost.publishedDate,
+        dateModified: activeBlogPost.updatedAt || activeBlogPost.publishedDate,
+        author: {
+          '@type': 'Person',
+          name: activeBlogPost.authorName,
+        },
+        publisher: {
+          '@type': 'Organization',
+          name: 'SLR Spirits',
+        },
+        mainEntityOfPage: currentUrl,
+        ...(activeBlogPost.coverImage
+          ? { image: toAbsoluteUrl(activeBlogPost.coverImage, origin) }
+          : {}),
+        ...(activeBlogPost.keywords?.length
+          ? { keywords: activeBlogPost.keywords.join(', ') }
+          : {}),
+        wordCount: activeBlogPost.wordCount,
+        articleSection: activeBlogPost.category,
+      });
+    }
+
     let script = existing as HTMLScriptElement | null;
     if (!script) {
       script = document.createElement('script');
@@ -594,7 +745,7 @@ export default function App() {
       '@context': 'https://schema.org',
       '@graph': graph,
     });
-  }, [currentPage, activeProductId, activeProduct, products, stores]);
+  }, [currentPage, activeProductId, activeProduct, activeBlogSlug, activeBlogPost, products, stores]);
 
   const showToast = (text: string, actionLabel = 'View Bag', action?: () => void) => {
     const payload = {
@@ -762,12 +913,26 @@ export default function App() {
     if (page !== 'product') {
       setActiveProductId(null);
     }
+    if (page !== 'blog-post') {
+      setActiveBlogSlug(null);
+    }
     if (page !== 'locations') {
       setFocusedStoreId(null);
     }
     if (page !== 'collections') {
       setCollectionsCategory('ALL');
     }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenBlogPost = (slug: string) => {
+    const targetPath = routeToPath('blog-post', null, slug);
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({}, '', targetPath);
+    }
+    setActiveBlogSlug(slug);
+    setActiveProductId(null);
+    setCurrentPage('blog-post');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -813,6 +978,8 @@ export default function App() {
               contact={contact}
               usingCloudProducts={usingCloudProducts}
               onRefreshStorefront={refreshStorefront}
+              onRefreshBlogs={refreshBlogs}
+              onOpenBlogPost={handleOpenBlogPost}
               onExitAdmin={() => handleNavigate('home')}
               onOpenAccount={() => handleNavigate('account')}
             />
@@ -889,11 +1056,17 @@ export default function App() {
           <main>
             <AnimatePresence mode="wait">
               <motion.div
-                key={currentPage === 'product' ? `product-${activeProductId}` : currentPage}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                key={
+                  currentPage === 'product'
+                    ? `product-${activeProductId}`
+                    : currentPage === 'blog-post'
+                    ? `blog-${activeBlogSlug}`
+                    : currentPage
+                }
+                initial={{ opacity: 0, y: 14, filter: 'blur(4px)' }}
+                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                exit={{ opacity: 0, y: -8, filter: 'blur(2px)' }}
+                transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
               >
                 {currentPage === 'home' && (
                   <HomeView
@@ -978,6 +1151,25 @@ export default function App() {
                     onNavigate={handleNavigate}
                   />
                 )}
+                {currentPage === 'blog' && (
+                  <Suspense fallback={<RouteLoadingFallback />}>
+                    <BlogView
+                      posts={blogPosts}
+                      onSelectPost={(post) => handleOpenBlogPost(post.slug)}
+                    />
+                  </Suspense>
+                )}
+                {currentPage === 'blog-post' && (
+                  <Suspense fallback={<RouteLoadingFallback />}>
+                    <BlogArticleView
+                      post={activeBlogPost}
+                      allPosts={blogPosts}
+                      contact={contact}
+                      onBack={() => handleNavigate('blog')}
+                      onSelectPost={(post) => handleOpenBlogPost(post.slug)}
+                    />
+                  </Suspense>
+                )}
                 {currentPage === 'contact' && <ContactView contact={contact} />}
                 {(currentPage === 'privacy-policy' ||
                   currentPage === 'cookie-policy' ||
@@ -1002,6 +1194,9 @@ export default function App() {
             onNavigate={handleNavigate}
             onOpenCookiePreferences={() => setCookieBannerVisible(true)}
           />
+
+          {/* Top-edge antique gold scroll progress hairline */}
+          <ScrollProgressHairline />
 
           {/* Floating glossy circular WhatsApp Enquire button */}
           <WhatsAppFab contact={contact} liftOnMobile={currentPage === 'product'} />

@@ -179,6 +179,48 @@ service cloud.firestore {
         && data.addedAt == request.time;
     }
 
+    function isValidKeywordsList(data) {
+      return !('keywords' in data) || (
+        data.keywords is list &&
+        data.keywords.size() <= 15 &&
+        (data.keywords.size() == 0 || (data.keywords[0] is string && data.keywords[0].size() <= 60))
+      );
+    }
+
+    function isValidBlogPost(data) {
+      return data.keys().hasAll([
+          'slug', 'title', 'excerpt', 'contentHtml', 'category',
+          'authorName', 'readTimeMinutes', 'wordCount', 'publishedDate',
+          'status', 'featured', 'noindex', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'slug', 'title', 'excerpt', 'contentHtml', 'coverImage', 'coverImageAlt',
+          'category', 'authorName', 'authorRole', 'readTimeMinutes', 'wordCount',
+          'publishedDate', 'status', 'featured', 'metaTitle', 'metaDescription',
+          'keywords', 'canonicalUrl', 'noindex', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.slug)
+        && isValidString(data.title, 2, 160)
+        && isValidString(data.excerpt, 4, 360)
+        && isValidString(data.contentHtml, 0, 450000)
+        && isValidOptionalString(data, 'coverImage', 140000)
+        && isValidOptionalString(data, 'coverImageAlt', 180)
+        && isValidString(data.category, 2, 60)
+        && isValidString(data.authorName, 2, 80)
+        && isValidOptionalString(data, 'authorRole', 80)
+        && data.readTimeMinutes is number && data.readTimeMinutes >= 1 && data.readTimeMinutes <= 180
+        && data.wordCount is number && data.wordCount >= 0 && data.wordCount <= 200000
+        && isValidString(data.publishedDate, 4, 32)
+        && data.status in ['draft', 'published']
+        && data.featured is bool
+        && isValidOptionalString(data, 'metaTitle', 120)
+        && isValidOptionalString(data, 'metaDescription', 260)
+        && isValidKeywordsList(data)
+        && isValidOptionalString(data, 'canonicalUrl', 300)
+        && data.noindex is bool
+        && data.updatedAt == request.time;
+    }
+
     function isValidAdminDoc(data) {
       return data.keys().hasAll(['email', 'role', 'createdAt'])
         && data.keys().hasOnly(['email', 'role', 'createdAt'])
@@ -284,6 +326,21 @@ service cloud.firestore {
         allow update: if false;
         allow delete: if isValidId(uid) && isValidId(productId) && isSignedIn() && request.auth.uid == uid;
       }
+    }
+
+    // === EDITORIAL BLOG JOURNAL ===
+    match /blogs/{blogId} {
+      allow get: if isValidId(blogId) && (existing().status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isValidId(blogId)
+        && isValidBlogPost(incoming())
+        && incoming().createdAt == request.time
+        && isAdmin();
+      allow update: if isValidId(blogId)
+        && isValidBlogPost(incoming())
+        && incoming().createdAt == existing().createdAt
+        && isAdmin();
+      allow delete: if isValidId(blogId) && isAdmin();
     }
 
     // === ADMIN REGISTRY ===

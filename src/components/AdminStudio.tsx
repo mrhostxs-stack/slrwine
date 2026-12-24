@@ -38,6 +38,7 @@ import {
   UserPlus,
   Mail,
   RefreshCw,
+  FileText,
 } from 'lucide-react';
 import {
   AdminUserRecord,
@@ -73,6 +74,7 @@ import {
 } from '../lib/dataService';
 import { compressImageFile, isValidImageUrl } from '../lib/imageCompressor';
 import { BrandCrest } from './BrandCrest';
+import { BlogAdminPanel } from './BlogAdminPanel';
 
 interface AdminStudioProps {
   products: SpiritProduct[];
@@ -81,11 +83,13 @@ interface AdminStudioProps {
   contact: ContactSettings;
   usingCloudProducts: boolean;
   onRefreshStorefront: () => Promise<void>;
+  onRefreshBlogs: () => Promise<void>;
+  onOpenBlogPost: (slug: string) => void;
   onExitAdmin: () => void;
   onOpenAccount?: () => void;
 }
 
-type AdminTab = 'products' | 'hero' | 'stores' | 'contact' | 'reservations' | 'security';
+type AdminTab = 'products' | 'blog' | 'hero' | 'stores' | 'contact' | 'reservations' | 'security';
 
 const SILHOUETTES: BottleSilhouette[] = [
   'whisky',
@@ -112,6 +116,8 @@ export function AdminStudio({
   contact,
   usingCloudProducts,
   onRefreshStorefront,
+  onRefreshBlogs,
+  onOpenBlogPost,
   onExitAdmin,
   onOpenAccount,
 }: AdminStudioProps) {
@@ -1106,6 +1112,7 @@ export function AdminStudio({
 
   const navItems: { id: AdminTab; label: string; icon: React.ReactNode }[] = [
     { id: 'products', label: 'Products', icon: <Package size={16} /> },
+    { id: 'blog', label: 'Blog Journal', icon: <FileText size={16} /> },
     { id: 'hero', label: 'Hero Banner', icon: <ImageIcon size={16} /> },
     { id: 'stores', label: 'Boutiques', icon: <MapPin size={16} /> },
     { id: 'contact', label: 'Contact Details', icon: <Phone size={16} /> },
@@ -1721,6 +1728,16 @@ export function AdminStudio({
               </div>
             )}
           </div>
+        )}
+
+        {/* === TAB: BLOG JOURNAL === */}
+        {tab === 'blog' && (
+          <BlogAdminPanel
+            domain={contact.domain}
+            onNotify={notify}
+            onRefreshBlogs={onRefreshBlogs}
+            onPreviewLivePost={onOpenBlogPost}
+          />
         )}
 
         {/* === TAB: SECURITY & PASSWORD === */}

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
+import { motion } from 'framer-motion';
 import { Clock, ExternalLink, MapPin, Phone } from 'lucide-react';
 import { ContactSettings, StoreLocation } from '../data/catalog';
 
@@ -117,7 +118,12 @@ export function StoreLocatorView({
   return (
     <div className="min-h-dvh bg-[#130D09] pb-24 pt-[clamp(5.5rem,8vw,8rem)] text-[#F5EFE6]">
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 xl:px-12 2xl:max-w-[1600px]">
-        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end sm:gap-6">
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.52, ease: [0.16, 1, 0.3, 1] }}
+          className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end sm:gap-6"
+        >
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-[#C9A25B] sm:text-[11px] sm:tracking-[0.3em]">
               Find a Flagship Cellar
@@ -130,10 +136,10 @@ export function StoreLocatorView({
             Concierge Desk ·{' '}
             <span className="tabular-nums text-[#E3C180]">{contact.phone}</span>
           </p>
-        </div>
+        </motion.div>
 
         {/* City filter bar (swipeable on mobile) */}
-        <div className="slr-no-scrollbar -mx-4 mt-8 flex flex-nowrap gap-5 overflow-x-auto border-b border-[#C9A25B]/20 px-4 pb-3 sm:mx-0 sm:mt-10 sm:gap-6 sm:px-0">
+        <div className="slr-no-scrollbar -mx-4 mt-8 flex flex-nowrap gap-5 overflow-x-auto border-b border-[#C9A25B]/20 px-4 sm:mx-0 sm:mt-10 sm:gap-6 sm:px-0">
           {cities.map((c) => {
             const active = cityFilter === c;
             return (
@@ -141,13 +147,20 @@ export function StoreLocatorView({
                 key={c}
                 type="button"
                 onClick={() => setCityFilter(c)}
-                className={`cursor-pointer whitespace-nowrap border-b-2 pb-2 text-xs font-semibold uppercase tracking-[0.16em] transition-colors sm:tracking-[0.18em] ${
+                className={`relative cursor-pointer whitespace-nowrap pb-3 text-xs font-semibold uppercase tracking-[0.16em] transition-colors sm:tracking-[0.18em] ${
                   active
-                    ? 'border-[#C9A25B] text-[#E3C180]'
-                    : 'border-transparent text-[#8F7E6C] hover:text-[#F5EFE6]'
+                    ? 'text-[#E3C180]'
+                    : 'text-[#8F7E6C] hover:text-[#F5EFE6]'
                 }`}
               >
                 {c === 'ALL' ? 'All Cities' : c}
+                {active && (
+                  <motion.span
+                    layoutId="slr-city-underline"
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                    className="absolute inset-x-0 bottom-0 h-[2px] bg-[#C9A25B]"
+                  />
+                )}
               </button>
             );
           })}
@@ -156,18 +169,21 @@ export function StoreLocatorView({
         <div className="mt-6 grid grid-cols-1 gap-6 sm:mt-8 lg:grid-cols-12 lg:gap-8">
           {/* Directory Column */}
           <div className="order-2 flex flex-col gap-3.5 pr-0 sm:gap-4 lg:order-1 lg:col-span-5 lg:max-h-[580px] lg:overflow-y-auto lg:pr-1">
-            {visibleStores.map((store) => {
+            {visibleStores.map((store, idx) => {
               const selected = store.id === activeId;
               return (
-                <div
+                <motion.div
                   key={store.id}
+                  initial={{ opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.42, delay: Math.min(idx * 0.06, 0.28), ease: [0.16, 1, 0.3, 1] }}
                   role="button"
                   tabIndex={0}
                   onClick={() => setActiveId(store.id)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') setActiveId(store.id);
                   }}
-                  className={`cursor-pointer rounded-2xl border p-4 transition-all sm:p-5 ${
+                  className={`cursor-pointer rounded-2xl border p-4 transition-all duration-300 hover:-translate-y-0.5 sm:p-5 ${
                     selected
                       ? 'border-[#C9A25B] bg-[#201711] shadow-[0_14px_32px_rgba(0,0,0,0.5)]'
                       : 'border-[#C9A25B]/18 bg-[#1A120C] hover:border-[#C9A25B]/45'
@@ -214,15 +230,20 @@ export function StoreLocatorView({
                     Open in Google Maps
                     <ExternalLink size={11} />
                   </a>
-                </div>
+                </motion.div>
               );
             })}
           </div>
 
           {/* Dark Mode CartoDB Leaflet Map */}
-          <div className="slr-map relative order-1 h-[300px] overflow-hidden rounded-3xl border border-[#C9A25B]/30 bg-[#1A120C] sm:h-[460px] lg:order-2 lg:col-span-7 lg:h-[clamp(520px,64vh,720px)]">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.985 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.56, ease: [0.16, 1, 0.3, 1] }}
+            className="slr-map relative order-1 h-[300px] overflow-hidden rounded-3xl border border-[#C9A25B]/30 bg-[#1A120C] sm:h-[460px] lg:order-2 lg:col-span-7 lg:h-[clamp(520px,64vh,720px)]"
+          >
             <div ref={mapElRef} className="h-full w-full" />
-          </div>
+          </motion.div>
         </div>
       </div>
     </div>

@@ -1,8 +1,10 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 import { ArrowRight, ArrowUp, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { ASSETS, ContactSettings, PageRoute } from '../data/catalog';
 import { buildWhatsAppLink } from '../lib/cart';
 import { BrandCrest } from './BrandCrest';
+import { GoldEffervescence } from './CellarAtmosphere';
 
 interface FooterProps {
   contact: ContactSettings;
@@ -15,6 +17,7 @@ const HOUSE_LINKS: [PageRoute, string, string][] = [
   ['collections', '/collections', 'Collections'],
   ['locations', '/locations', 'Store Locator'],
   ['portfolio', '/portfolio', 'Portfolio'],
+  ['blog', '/blog', 'Blog'],
   ['about', '/about', 'About Us'],
   ['account', '/account', 'My Account'],
   ['contact', '/contact', 'Concierge'],
@@ -82,7 +85,13 @@ export function Footer({
       </div>
 
       {/* Private Concierge Header Band */}
-      <div className="relative z-10 mx-auto max-w-[1440px] px-5 pt-10 sm:px-6 lg:px-10 xl:px-12 2xl:max-w-[1600px]">
+      <motion.div
+        initial={{ opacity: 0, y: 18 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.35 }}
+        transition={{ duration: 0.58, ease: [0.16, 1, 0.3, 1] }}
+        className="relative z-10 mx-auto max-w-[1440px] px-5 pt-10 sm:px-6 lg:px-10 xl:px-12 2xl:max-w-[1600px]"
+      >
         <div className="flex flex-col items-start justify-between gap-6 border-b border-[#C9A25B]/16 pb-10 lg:flex-row lg:items-center">
           <div className="max-w-xl">
             <p className="font-display text-2xl font-medium tracking-[0.04em] text-[#F5EFE6] sm:text-3xl">
@@ -112,10 +121,16 @@ export function Footer({
             </a>
           </div>
         </div>
-      </div>
+      </motion.div>
 
       {/* Main Architectural Columns */}
-      <div className="relative z-10 mx-auto max-w-[1440px] px-5 pb-4 pt-12 sm:px-6 sm:pb-6 lg:px-10 xl:px-12 2xl:max-w-[1600px]">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.2 }}
+        transition={{ duration: 0.62, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+        className="relative z-10 mx-auto max-w-[1440px] px-5 pb-4 pt-12 sm:px-6 sm:pb-6 lg:px-10 xl:px-12 2xl:max-w-[1600px]"
+      >
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-12 lg:gap-0 lg:divide-x lg:divide-[#C9A25B]/14">
           {/* Column 1: House Identity & Brand Crest Logo */}
           <div className="lg:col-span-4 lg:pr-10">
@@ -242,7 +257,7 @@ export function Footer({
             </div>
           </div>
         </div>
-      </div>
+      </motion.div>
 
       {/* === Seamless Panoramic Jewel-Tone Glass Bottle Lineup === */}
       <div className="relative -mt-6 w-full overflow-hidden bg-[#0B0805] sm:-mt-14 lg:-mt-20">
@@ -255,8 +270,15 @@ export function Footer({
               'radial-gradient(ellipse 68% 58% at 50% 80%, rgba(227,193,128,0.28) 0%, rgba(140,28,47,0.24) 48%, transparent 82%)',
           }}
         />
+        <GoldEffervescence count={6} />
 
-        <div className="relative mx-auto w-full max-w-[1720px] px-2 sm:px-6">
+        <motion.div
+          initial={{ opacity: 0, y: 26, scale: 0.99 }}
+          whileInView={{ opacity: 1, y: 0, scale: 1 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+          className="relative mx-auto w-full max-w-[1720px] px-2 sm:px-6"
+        >
           <img
             src={ASSETS.footerBottleLineup}
             alt="Full lineup of nine luxury bottles at SLR Spirits: dry gin, Bordeaux red wine, vintage Champagne, rosé wine, 18 year single malt Scotch, blanc de blancs, XO Cognac, Vintage Port, and absinthe on a dark glass shelf"
@@ -272,7 +294,7 @@ export function Footer({
                 'linear-gradient(180deg, #0B0805 0%, rgba(11,8,5,0.65) 14%, transparent 32%, transparent 94%, #0B0805 100%), linear-gradient(90deg, #0B0805 0%, transparent 7%, transparent 93%, #0B0805 100%)',
             }}
           />
-        </div>
+        </motion.div>
 
         {/* Illuminated antique-gold shelf rail directly beneath the bottle reflections */}
         <div className="relative h-[2px] w-full bg-gradient-to-r from-transparent via-[#F0D7A2]/85 to-transparent shadow-[0_0_26px_rgba(240,215,162,0.58)]" />

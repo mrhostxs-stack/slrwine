@@ -12,6 +12,7 @@ import {
 } from '../data/catalog';
 import { CartItem, makeCartItem } from '../lib/cart';
 import { BottleArtwork } from './BottleArtwork';
+import { GoldEffervescence } from './CellarAtmosphere';
 
 interface HomeViewProps {
   hero: HeroSettings;
@@ -171,6 +172,7 @@ export function HomeView({
               'radial-gradient(ellipse 65% 55% at 50% 80%, rgba(201,162,91,0.16) 0%, rgba(110,20,35,0.18) 52%, transparent 80%)',
           }}
         />
+        <GoldEffervescence count={8} />
 
         <div className="relative z-10 mx-auto max-w-4xl px-5 text-center sm:px-8 xl:max-w-5xl">
           <motion.div
@@ -275,8 +277,12 @@ export function HomeView({
         <div className="mx-auto max-w-[1440px] sm:px-6 sm:py-7 lg:px-10 xl:px-12 2xl:max-w-[1600px]">
           <div className="grid grid-cols-2 md:grid-cols-4 md:divide-x md:divide-[#C9A25B]/18">
             {PROVENANCE_PILLARS.map((item, idx) => (
-              <div
+              <motion.div
                 key={item.label}
+                initial={{ opacity: 0, y: 14 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.4 }}
+                transition={{ duration: 0.52, delay: idx * 0.08, ease: [0.16, 1, 0.3, 1] }}
                 className={`px-4 py-5 text-center md:px-6 md:py-0 ${
                   idx % 2 === 0 ? 'border-r border-[#C9A25B]/14 md:border-r-0' : ''
                 } ${
@@ -289,7 +295,7 @@ export function HomeView({
                 <p className="mt-1 text-[10.5px] tracking-wide text-[#9E8E7B] sm:text-xs">
                   {item.detail}
                 </p>
-              </div>
+              </motion.div>
             ))}
           </div>
         </div>
@@ -305,7 +311,13 @@ export function HomeView({
           }}
         />
         <div className="relative mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 xl:px-12 2xl:max-w-[1600px]">
-          <div className="mb-7 flex flex-col items-start justify-between gap-4 sm:mb-12 sm:flex-row sm:items-end">
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.35 }}
+            transition={{ duration: 0.58, ease: [0.16, 1, 0.3, 1] }}
+            className="mb-7 flex flex-col items-start justify-between gap-4 sm:mb-12 sm:flex-row sm:items-end"
+          >
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-[#C9A25B] sm:text-[11px] sm:tracking-[0.28em]">
                 Explore by Spirit
@@ -322,7 +334,7 @@ export function HomeView({
               Browse Full Catalog
               <ArrowRight size={14} />
             </button>
-          </div>
+          </motion.div>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-6">
             {CATEGORY_GALLERY.map((cat, idx) => (
@@ -441,6 +453,7 @@ export function HomeView({
               'radial-gradient(ellipse 52% 56% at 50% 65%, rgba(201,162,91,0.18) 0%, rgba(110,20,35,0.22) 48%, transparent 78%)',
           }}
         />
+        <GoldEffervescence count={7} />
 
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -500,7 +513,13 @@ export function HomeView({
 
       {/* === CHAPTER 3: Dark-Studio Bottle Showcase Marquee with Add & Book Now === */}
       <section className="overflow-hidden border-t border-[#C9A25B]/15 bg-[#130D09] py-14 sm:py-28">
-        <div className="mx-auto mb-8 flex max-w-[1440px] flex-col items-start justify-between gap-4 px-4 sm:mb-14 sm:flex-row sm:items-end sm:gap-5 sm:px-6 lg:px-10 xl:px-12 2xl:max-w-[1600px]">
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.35 }}
+          transition={{ duration: 0.58, ease: [0.16, 1, 0.3, 1] }}
+          className="mx-auto mb-8 flex max-w-[1440px] flex-col items-start justify-between gap-4 px-4 sm:mb-14 sm:flex-row sm:items-end sm:gap-5 sm:px-6 lg:px-10 xl:px-12 2xl:max-w-[1600px]"
+        >
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-[#C9A25B] sm:text-[11px] sm:tracking-[0.28em]">
               Signature Cellar Bottles
@@ -517,7 +536,7 @@ export function HomeView({
             View All Bottles
             <ArrowRight size={14} />
           </button>
-        </div>
+        </motion.div>
 
         <div className="slr-marquee-wrapper relative w-full overflow-hidden">
           <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-5 bg-gradient-to-r from-[#130D09] to-transparent sm:w-28" />
@@ -620,7 +639,13 @@ export function HomeView({
       {/* === CHAPTER 4: Illuminated Flagship Galleries === */}
       <section className="border-t border-[#C9A25B]/15 bg-[#18110C] py-14 sm:py-28">
         <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 xl:px-12 2xl:max-w-[1600px]">
-          <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end sm:gap-6">
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.35 }}
+            transition={{ duration: 0.58, ease: [0.16, 1, 0.3, 1] }}
+            className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end sm:gap-6"
+          >
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-[#B83B4E] sm:text-[11px] sm:tracking-[0.28em]">
                 Flagship Cellars
@@ -636,7 +661,7 @@ export function HomeView({
             >
               View All Locations
             </button>
-          </div>
+          </motion.div>
 
           <div className="mt-8 grid grid-cols-1 items-stretch gap-7 sm:mt-12 sm:gap-10 lg:grid-cols-12">
             <motion.div
@@ -664,9 +689,13 @@ export function HomeView({
             </motion.div>
 
             <div className="flex flex-col justify-between divide-y divide-[#C9A25B]/18 border-y border-[#C9A25B]/22 lg:col-span-6">
-              {visibleStores.map((store) => (
-                <div
+              {visibleStores.map((store, idx) => (
+                <motion.div
                   key={store.id}
+                  initial={{ opacity: 0, x: 18 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true, amount: 0.3 }}
+                  transition={{ duration: 0.5, delay: idx * 0.08, ease: [0.16, 1, 0.3, 1] }}
                   className="group flex flex-col justify-between gap-3.5 py-5 sm:flex-row sm:items-center sm:gap-4 sm:py-6"
                 >
                   <div>
@@ -691,7 +720,7 @@ export function HomeView({
                     <MapPin size={13} />
                     Directions
                   </button>
-                </div>
+                </motion.div>
               ))}
             </div>
           </div>
@@ -707,12 +736,18 @@ export function HomeView({
           }}
         />
         <div className="relative mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 xl:px-12 2xl:max-w-[1600px]">
-          <div className="relative overflow-hidden rounded-3xl border border-[#C9A25B]/28 bg-[#160F0A]">
+          <motion.div
+            initial={{ opacity: 0, y: 24, scale: 0.985 }}
+            whileInView={{ opacity: 1, y: 0, scale: 1 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.72, ease: [0.16, 1, 0.3, 1] }}
+            className="group relative overflow-hidden rounded-3xl border border-[#C9A25B]/28 bg-[#160F0A]"
+          >
             <img
               src={ASSETS.premiumWhiskyCollection}
               alt="Curated obsidian whisky bottles and crystal glasses arranged for private events"
               referrerPolicy="no-referrer"
-              className="absolute inset-0 h-full w-full object-cover object-center opacity-50 sm:opacity-55"
+              className="absolute inset-0 h-full w-full object-cover object-center opacity-50 transition-transform duration-1000 ease-out group-hover:scale-105 sm:opacity-55"
             />
             {/* Stronger vertical contrast scrim on mobile; editorial horizontal scrim on desktop */}
             <div
@@ -729,6 +764,7 @@ export function HomeView({
                   'linear-gradient(95deg, #0F0A07 0%, rgba(15,10,7,0.92) 44%, rgba(15,10,7,0.45) 100%)',
               }}
             />
+            <GoldEffervescence count={5} />
             <div className="relative z-10 max-w-2xl px-6 py-11 sm:px-12 sm:py-20">
               <div className="inline-flex items-center gap-3">
                 <span className="h-px w-8 bg-[#C9A25B]/75" />
@@ -760,7 +796,7 @@ export function HomeView({
                 </button>
               </div>
             </div>
-          </div>
+          </motion.div>
         </div>
       </section>
     </div>

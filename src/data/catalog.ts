@@ -13,7 +13,9 @@ export type PageRoute =
   | 'responsible-drinking'
   | 'product'
   | 'checkout'
-  | 'account';
+  | 'account'
+  | 'blog'
+  | 'blog-post';
 
 export type SpiritCategory =
   | 'ALL'
@@ -692,6 +694,198 @@ export function formatINR(amount: number): string {
     currency: 'INR',
     maximumFractionDigits: 0,
   }).format(amount);
+}
+
+export interface BlogPost {
+  id: string;
+  slug: string;
+  title: string;
+  excerpt: string;
+  contentHtml: string;
+  coverImage?: string;
+  coverImageAlt?: string;
+  category: string;
+  authorName: string;
+  authorRole?: string;
+  readTimeMinutes: number;
+  wordCount: number;
+  publishedDate: string;
+  status: 'draft' | 'published';
+  featured: boolean;
+  metaTitle?: string;
+  metaDescription?: string;
+  keywords: string[];
+  canonicalUrl?: string;
+  noindex: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export const BLOG_CATEGORIES = [
+  'Single Malts',
+  'Fine Wine',
+  'Champagne',
+  'Tasting Guides',
+  'Craft Gin',
+  'Cellar Notes',
+  'Events',
+  'Pairing',
+] as const;
+
+export const DEFAULT_BLOG_POSTS: BlogPost[] = [
+  {
+    id: 'guide-to-sherry-cask-single-malts',
+    slug: 'guide-to-sherry-cask-single-malts',
+    title: 'How Oloroso Sherry Casks Shape the Depth of 18-Year Single Malts',
+    excerpt:
+      'From Spanish oak cooperages in Jerez to quiet Highland dunnage warehouses, discover how seasoned wood builds notes of fig, clove, and dark cocoa.',
+    category: 'Single Malts',
+    authorName: 'Arjun Malhotra',
+    authorRole: 'Head Spirits Curator',
+    readTimeMinutes: 5,
+    wordCount: 920,
+    publishedDate: '2026-11-12',
+    status: 'published',
+    featured: true,
+    coverImage: ASSETS.bottleSingleMaltAmber,
+    coverImageAlt: 'Amber 18-year Highland single malt whisky glowing under warm studio light',
+    metaTitle: 'How Oloroso Sherry Casks Shape 18-Year Single Malts | SLR Journal',
+    metaDescription:
+      'Explore how European oak Oloroso sherry casks impart dried fig, spice, and mahogany hue to aged Highland and Speyside single malt Scotch.',
+    keywords: ['single malt scotch', 'sherry cask whisky', 'oloroso oak', 'luxury whisky guide'],
+    canonicalUrl: '',
+    noindex: false,
+    contentHtml: `
+      <p>Among collectors of aged Scotch whisky, few phrases carry the quiet authority of <em>first-fill Oloroso sherry butt</em>. Unlike refill bourbon barrels that lend delicate vanilla and orchard fruit, seasoned European oak casks from southern Spain transform distillate into something altogether richer, darker, and more contemplative.</p>
+      <h2>Why European Oak Makes the Difference</h2>
+      <p>Oak grown in the cool northern forests of Spain possesses a looser grain and higher tannin density than American white oak. When coopered into 500-litre butts and seasoned with dry Oloroso sherry for up to two years, the wood absorbs oxidized stone-fruit esters, roasted hazelnut aromatics, and deep natural amber pigments.</p>
+      <blockquote>"Time in wood is not simply storage — it is a slow conversation between spirit, oxygen, and toasted oak tannins."</blockquote>
+      <h2>Tasting Notes to Look For in an 18-Year Expression</h2>
+      <ul>
+        <li><strong>On the Nose:</strong> Dried Mission figs, Seville orange peel, cinnamon bark, and freshly polished antique leather.</li>
+        <li><strong>On the Palate:</strong> Velvety dark cacao, stewed orchard plum, cracked nutmeg, and warming ginger spice.</li>
+        <li><strong>The Finish:</strong> Lingering espresso bean, sweet walnut skin, and balanced dry oak structure.</li>
+      </ul>
+      <h2>Serving &amp; Pairing Ritual</h2>
+      <p>Pour neat into a tulip-shaped Glencairn glass and allow ten minutes of rest before the first sip. A single drop of cool spring water opens hidden floral layers without softening the rich mouthfeel. Pair alongside 70% dark chocolate, aged Comté, or toasted Marcona almonds during an unhurried evening pour.</p>
+    `.trim(),
+  },
+  {
+    id: 'storing-grand-cru-bordeaux-in-india',
+    slug: 'storing-grand-cru-bordeaux-in-india',
+    title: 'Cellaring Grand Cru Bordeaux in Warm Indian Climates: A Practical Guide',
+    excerpt:
+      'Protect cork integrity, slow tertiary evolution, and preserve investment-grade Left Bank vintages through humid summers and seasonal temperature shifts.',
+    category: 'Fine Wine',
+    authorName: 'Meera Kapoor',
+    authorRole: 'Lead Sommelier',
+    readTimeMinutes: 4,
+    wordCount: 740,
+    publishedDate: '2026-11-04',
+    status: 'published',
+    featured: false,
+    coverImage: ASSETS.bottleBordeauxRuby,
+    coverImageAlt: 'Grand Cru Bordeaux red wine bottle on dark espresso cellar backdrop',
+    metaTitle: 'Cellaring Grand Cru Bordeaux in India | SLR Spirits',
+    metaDescription:
+      'Learn ideal temperature, humidity, lighting, and horizontal storage practices for protecting fine Bordeaux wines in Indian homes.',
+    keywords: ['bordeaux wine storage', 'wine cellar india', 'grand cru care', 'sommelier guide'],
+    canonicalUrl: '',
+    noindex: false,
+    contentHtml: `
+      <p>Fine wine is remarkably resilient when handled properly, yet nothing ages a treasured Bordeaux faster than sharp daily temperature swings. In Indian metropolitan cities where summers cross 40°C and monsoon humidity spikes dramatically, a dedicated cellar strategy protects both aroma and longevity.</p>
+      <h2>The Three Pillars of Proper Wine Storage</h2>
+      <ol>
+        <li><strong>Steady Cool Temperature:</strong> Aim for 13°C to 15°C year-round. Consistency matters even more than hitting an exact single degree.</li>
+        <li><strong>Balanced Humidity:</strong> Maintain 60% to 70% relative humidity so natural corks stay supple and seal tightly against oxidation.</li>
+        <li><strong>Total Darkness &amp; Stillness:</strong> Ultraviolet light breaks down delicate aromatics prematurely, while vibration disturbs resting sediment.</li>
+      </ol>
+      <h2>Choosing the Right Serving Glass &amp; Decanting Window</h2>
+      <p>Young structured Cabernet-dominant Left Bank vintages benefit from 60 to 90 minutes in a wide-base crystal decanter, softening firm tannins and lifting cedar and cassis aromatics. Older mature vintages should be stood upright a day prior to settle sediment and poured gently shortly before serving.</p>
+    `.trim(),
+  },
+  {
+    id: 'art-of-champagne-glassware-and-temperature',
+    slug: 'art-of-champagne-glassware-and-temperature',
+    title: 'Beyond the Flute: Choosing Glassware and Temperature for Vintage Champagne',
+    excerpt:
+      'Why leading Champagne houses now prefer sculpted tulip stems and slightly warmer cellar temperatures to reveal brioche, chalk, and toasted citrus.',
+    category: 'Champagne',
+    authorName: 'Rohan Sethi',
+    authorRole: 'Beverage Director',
+    readTimeMinutes: 4,
+    wordCount: 680,
+    publishedDate: '2026-10-26',
+    status: 'published',
+    featured: false,
+    coverImage: ASSETS.bottleChampagneGold,
+    coverImageAlt: 'Vintage golden Champagne bottle with refined studio reflection',
+    metaTitle: 'Best Glassware & Temperature for Vintage Champagne | SLR Spirits',
+    metaDescription:
+      'Discover why tulip glasses and 9-11°C serving temperatures unlock fuller aroma and creamier mousse in vintage Champagne.',
+    keywords: ['vintage champagne', 'champagne glassware', 'tulip glass', 'champagne temperature'],
+    canonicalUrl: '',
+    noindex: false,
+    contentHtml: `
+      <p>For decades, celebration meant narrow flutes filled with ice-cold sparkling wine. Yet while flutes preserve rising columns of bubbles, their tight rims trap the complex aromatics that make vintage cuvées truly extraordinary.</p>
+      <h2>Ideal Serving Temperatures by Style</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Champagne Style</th>
+            <th>Recommended Temp</th>
+            <th>Suggested Stemware</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Non-Vintage Brut</td>
+            <td>7°C – 8°C</td>
+            <td>Flute or slender tulip</td>
+          </tr>
+          <tr>
+            <td>Blanc de Blancs</td>
+            <td>8°C – 10°C</td>
+            <td>Classic tulip glass</td>
+          </tr>
+          <tr>
+            <td>Vintage &amp; Prestige Cuvée</td>
+            <td>10°C – 12°C</td>
+            <td>White wine Burgundy tulip</td>
+          </tr>
+        </tbody>
+      </table>
+      <blockquote>"When a prestige cuvée warms just two degrees past refrigerator chill, roasted hazelnut, brioche, and wet chalk step gracefully forward."</blockquote>
+      <p>Before popping the cork, rest your bottle in a bucket filled with equal parts ice and cold water for twenty-five minutes. Hold the cork firmly and turn the bottle gently from its base — the goal is a soft sigh rather than a loud pop, keeping every fine bubble delicately suspended in the wine.</p>
+    `.trim(),
+  },
+];
+
+export function formatBlogDate(dateStr?: string): string {
+  if (!dateStr) return '';
+  const parsed = new Date(dateStr.includes('T') ? dateStr : `${dateStr}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) return dateStr;
+  return parsed.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
+export function estimateReadingTime(wordCount: number): number {
+  return Math.max(1, Math.ceil(wordCount / 210));
+}
+
+export function countWordsFromHtml(html: string): number {
+  const plain = html
+    .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!plain) return 0;
+  return plain.split(' ').length;
 }
 
 export function slugifyId(input: string): string {

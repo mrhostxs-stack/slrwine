@@ -16,9 +16,11 @@ import {
 import type { User } from 'firebase/auth';
 import {
   AdminUserRecord,
+  BlogPost,
   BottleSilhouette,
   CATALOG,
   ContactSettings,
+  DEFAULT_BLOG_POSTS,
   DEFAULT_CONTACT,
   DEFAULT_HERO,
   HeroSettings,
@@ -824,5 +826,200 @@ export async function seedStarterData(): Promise<void> {
     await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, 'seedStarterData');
+  }
+}
+
+// === EDITORIAL BLOG CRUD ===
+
+function mapBlogDoc(id: string, data: Record<string, unknown>): BlogPost {
+  const createdTs = data.createdAt as { toDate?: () => Date } | undefined;
+  const updatedTs = data.updatedAt as { toDate?: () => Date } | undefined;
+  return {
+    id,
+    slug: String(data.slug || id),
+    title: String(data.title || 'Untitled Article'),
+    excerpt: String(data.excerpt || ''),
+    contentHtml: String(data.contentHtml || ''),
+    coverImage: data.coverImage ? String(data.coverImage) : '',
+    coverImageAlt: data.coverImageAlt ? String(data.coverImageAlt) : '',
+    category: String(data.category || 'Cellar Notes'),
+    authorName: String(data.authorName || 'SLR Editorial'),
+    authorRole: data.authorRole ? String(data.authorRole) : '',
+    readTimeMinutes: Math.max(1, Number(data.readTimeMinutes || 1)),
+    wordCount: Math.max(0, Number(data.wordCount || 0)),
+    publishedDate: String(data.publishedDate || new Date().toISOString().slice(0, 10)),
+    status: data.status === 'draft' ? 'draft' : 'published',
+    featured: Boolean(data.featured),
+    metaTitle: data.metaTitle ? String(data.metaTitle) : '',
+    metaDescription: data.metaDescription ? String(data.metaDescription) : '',
+    keywords: Array.isArray(data.keywords) ? data.keywords.map(String).filter(Boolean).slice(0, 15) : [],
+    canonicalUrl: data.canonicalUrl ? String(data.canonicalUrl) : '',
+    noindex: Boolean(data.noindex),
+    createdAt: createdTs?.toDate ? createdTs.toDate().toISOString() : undefined,
+    updatedAt: updatedTs?.toDate ? updatedTs.toDate().toISOString() : undefined,
+  };
+}
+
+export async function fetchPublishedBlogs(): Promise<{
+  posts: BlogPost[];
+  usingCloudBlogs: boolean;
+}> {
+  try {
+    const q = query(
+      collection(db, 'blogs'),
+      where('status', '==', 'published'),
+      limit(60)
+    );
+    const snap = await getDocs(q);
+    if (!snap.empty) {
+      const posts = snap.docs
+        .map((d) => mapBlogDoc(d.id, d.data()))
+        .sort((a, b) => {
+          if (a.featured !== b.featured) return a.featured ? -1 : 1;
+          return (b.publishedDate || '').localeCompare(a.publishedDate || '');
+        });
+      return { posts, usingCloudBlogs: true };
+    }
+    return { posts: DEFAULT_BLOG_POSTS, usingCloudBlogs: false };
+  } catch (err) {
+    console.warn('Blog cloud load fell back to starter articles:', err);
+    return { posts: DEFAULT_BLOG_POSTS, usingCloudBlogs: false };
+  }
+}
+
+export async function fetchAllBlogsForAdmin(): Promise<BlogPost[]> {
+  try {
+    const snap = await getDocs(query(collection(db, 'blogs'), limit(120)));
+    return snap.docs
+      .map((d) => mapBlogDoc(d.id, d.data()))
+      .sort((a, b) => (b.publishedDate || '').localeCompare(a.publishedDate || ''));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'blogs');
+  }
+}
+
+export async function fetchBlogBySlug(slug: string): Promise<BlogPost | null> {
+  const clean = slugifyId(slug);
+  try {
+    const snap = await getDoc(doc(db, 'blogs', clean));
+    if (snap.exists()) {
+      const mapped = mapBlogDoc(snap.id, snap.data());
+      if (mapped.status === 'published') return mapped;
+    }
+  } catch {
+    // Fall back to starter article check below
+  }
+  return DEFAULT_BLOG_POSTS.find((p) => p.slug === clean || p.id === clean) ?? null;
+}
+
+export async function saveBlogPost(
+  input: Omit<BlogPost, 'id' | 'createdAt' | 'updatedAt'> & { id?: string },
+  isNew: boolean
+): Promise<string> {
+  const cleanSlug = slugifyId(input.slug || input.title).slice(0, 100);
+  const docId = isNew ? cleanSlug : slugifyId(input.id || cleanSlug).slice(0, 100);
+  const ref = doc(db, 'blogs', docId);
+
+  const cleanKeywords = input.keywords
+    .map((k) => k.trim().slice(0, 60))
+    .filter(Boolean)
+    .slice(0, 15);
+
+  const payload = {
+    slug: cleanSlug,
+    title: input.title.trim().slice(0, 160),
+    excerpt: input.excerpt.trim().slice(0, 360),
+    contentHtml: input.contentHtml.slice(0, 450000),
+    coverImage: (input.coverImage || '').trim().slice(0, 140000),
+    coverImageAlt: (input.coverImageAlt || '').trim().slice(0, 180),
+    category: (input.category || 'Cellar Notes').trim().slice(0, 60),
+    authorName: (input.authorName || 'SLR Editorial').trim().slice(0, 80),
+    authorRole: (input.authorRole || '').trim().slice(0, 80),
+    readTimeMinutes: Math.max(1, Math.min(180, Math.round(input.readTimeMinutes || 1))),
+    wordCount: Math.max(0, Math.min(200000, Math.round(input.wordCount || 0))),
+    publishedDate: (input.publishedDate || new Date().toISOString().slice(0, 10)).slice(0, 32),
+    status: input.status === 'draft' ? 'draft' : 'published',
+    featured: Boolean(input.featured),
+    metaTitle: (input.metaTitle || '').trim().slice(0, 120),
+    metaDescription: (input.metaDescription || '').trim().slice(0, 260),
+    keywords: cleanKeywords,
+    canonicalUrl: (input.canonicalUrl || '').trim().slice(0, 300),
+    noindex: Boolean(input.noindex),
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    if (isNew) {
+      await setDoc(ref, {
+        ...payload,
+        createdAt: serverTimestamp(),
+      });
+    } else {
+      await updateDoc(ref, payload);
+    }
+    return docId;
+  } catch (error) {
+    handleFirestoreError(
+      error,
+      isNew ? OperationType.CREATE : OperationType.UPDATE,
+      `blogs/${docId}`
+    );
+  }
+}
+
+export async function toggleBlogStatus(
+  post: BlogPost,
+  nextStatus: 'draft' | 'published'
+): Promise<void> {
+  const ref = doc(db, 'blogs', post.id);
+  try {
+    await updateDoc(ref, {
+      status: nextStatus,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `blogs/${post.id}`);
+  }
+}
+
+export async function deleteBlogPost(id: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'blogs', id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `blogs/${id}`);
+  }
+}
+
+export async function seedStarterBlogs(): Promise<void> {
+  const batch = writeBatch(db);
+  DEFAULT_BLOG_POSTS.forEach((post) => {
+    batch.set(doc(db, 'blogs', post.id), {
+      slug: post.slug,
+      title: post.title,
+      excerpt: post.excerpt,
+      contentHtml: post.contentHtml,
+      coverImage: post.coverImage || '',
+      coverImageAlt: post.coverImageAlt || '',
+      category: post.category,
+      authorName: post.authorName,
+      authorRole: post.authorRole || '',
+      readTimeMinutes: post.readTimeMinutes,
+      wordCount: post.wordCount,
+      publishedDate: post.publishedDate,
+      status: post.status,
+      featured: post.featured,
+      metaTitle: post.metaTitle || '',
+      metaDescription: post.metaDescription || '',
+      keywords: post.keywords,
+      canonicalUrl: post.canonicalUrl || '',
+      noindex: post.noindex,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  });
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'seedStarterBlogs');
   }
 }

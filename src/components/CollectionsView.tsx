@@ -71,7 +71,12 @@ export function CollectionsView({
     <div className="min-h-dvh bg-[#130D09] pb-24 pt-[clamp(5.5rem,8vw,8rem)] text-[#F5EFE6]">
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 xl:px-12 2xl:max-w-[1600px]">
         {/* Heading */}
-        <div className="mx-auto max-w-3xl text-center">
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.58, ease: [0.16, 1, 0.3, 1] }}
+          className="mx-auto max-w-3xl text-center"
+        >
           <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[#C9A25B] sm:text-[11px] sm:tracking-[0.32em]">
             The Private Cellar
           </p>
@@ -81,7 +86,7 @@ export function CollectionsView({
           <p className="mx-auto mt-3 max-w-xl text-xs leading-relaxed text-[#C9B9A3] sm:mt-4 sm:text-sm">
             Tap any bottle to open its full page, add multiple bottles to your bag, or tap Book Now for instant checkout.
           </p>
-        </div>
+        </motion.div>
 
         {/* Category Navigation Tabs with sliding gold underline */}
         <div className="slr-no-scrollbar -mx-4 mt-7 overflow-x-auto border-b border-[#C9A25B]/22 px-4 sm:mx-0 sm:mt-12 sm:px-0">
@@ -112,7 +117,12 @@ export function CollectionsView({
         </div>
 
         {/* Minimalist Search & Sort Row */}
-        <div className="mt-8 flex flex-col items-stretch justify-between gap-5 sm:flex-row sm:items-center">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+          className="mt-8 flex flex-col items-stretch justify-between gap-5 sm:flex-row sm:items-center"
+        >
           <div className="relative flex-1 sm:max-w-md">
             <Search
               size={15}
@@ -142,7 +152,7 @@ export function CollectionsView({
               <option value="price-desc">Price: High to Low</option>
             </select>
           </div>
-        </div>
+        </motion.div>
 
         {/* 4-Column Dark Studio Bottle Grid */}
         {filtered.length === 0 ? (
@@ -182,8 +192,12 @@ export function CollectionsView({
                     delay: Math.min(index * 0.04, 0.32),
                     ease: [0.16, 1, 0.3, 1],
                   }}
-                  className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#C9A25B]/20 bg-[#1A120C] text-left transition-all duration-300 hover:-translate-y-1.5 hover:border-[#C9A25B]/65 hover:shadow-[0_22px_48px_rgba(0,0,0,0.65)]"
+                  className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-[#C9A25B]/20 bg-[#1A120C] text-left transition-all duration-300 hover:-translate-y-1.5 hover:border-[#C9A25B]/65 hover:shadow-[0_22px_48px_rgba(0,0,0,0.65)]"
                 >
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-4 top-0 z-10 h-px bg-gradient-to-r from-transparent via-[#E3C180]/80 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                  />
                   {/* Clickable bottle portrait opens full product page */}
                   <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#140E0A]">
                     <button

@@ -67,7 +67,12 @@ export function PortfolioView({
   return (
     <div className="min-h-dvh bg-[#130D09] pb-24 pt-[clamp(5.5rem,8vw,8rem)] text-[#F5EFE6]">
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 xl:px-12 2xl:max-w-[1600px]">
-        <div className="mx-auto max-w-3xl text-center">
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.56, ease: [0.16, 1, 0.3, 1] }}
+          className="mx-auto max-w-3xl text-center"
+        >
           <p className="text-[11px] font-semibold uppercase tracking-[0.32em] text-[#C9A25B]">
             Rare Allocations &amp; Private Salons
           </p>
@@ -77,19 +82,23 @@ export function PortfolioView({
           <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-[#C9B9A3]">
             Collector decanters, library Bordeaux vintages, and invitation-only cellar tastings hosted across our flagship salons.
           </p>
-        </div>
+        </motion.div>
 
         {/* Highlighted Vault Grid */}
         <div className="mt-10 grid grid-cols-1 gap-5 sm:mt-16 sm:gap-7 md:grid-cols-2 lg:grid-cols-3">
-          {displayList.map((product) => {
+          {displayList.map((product, idx) => {
             const photo = product.imageUrl || product.primaryImage;
             return (
               <motion.button
                 key={product.id}
                 type="button"
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.18 }}
+                transition={{ duration: 0.5, delay: Math.min(idx * 0.06, 0.3), ease: [0.16, 1, 0.3, 1] }}
                 whileHover={{ y: -4 }}
                 onClick={() => onSelectBottle(product)}
-                className="group flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-[#C9A25B]/22 bg-[#1A120C] text-left transition-colors hover:border-[#C9A25B]/65"
+                className="group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-[#C9A25B]/22 bg-[#1A120C] text-left transition-colors hover:border-[#C9A25B]/65"
               >
                 <div className="relative aspect-[3/4] overflow-hidden bg-[#140E0A]">
                   {photo ? (
@@ -149,11 +158,15 @@ export function PortfolioView({
           </div>
 
           <div className="mt-10 divide-y divide-[#C9A25B]/18 border-y border-[#C9A25B]/22">
-            {PRIVATE_EVENTS.map((ev) => {
+            {PRIVATE_EVENTS.map((ev, idx) => {
               const booked = rsvps.includes(ev.id);
               return (
-                <div
+                <motion.div
                   key={ev.id}
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.25 }}
+                  transition={{ duration: 0.48, delay: idx * 0.07, ease: [0.16, 1, 0.3, 1] }}
                   className="flex flex-col justify-between gap-5 py-6 sm:gap-6 sm:py-8 md:flex-row md:items-center"
                 >
                   <div className="max-w-2xl">
@@ -197,7 +210,7 @@ export function PortfolioView({
                       'Request Invite'
                     )}
                   </button>
-                </div>
+                </motion.div>
               );
             })}
           </div>
@@ -246,7 +259,12 @@ export function AboutView({
     <div className="min-h-dvh bg-[#130D09] pb-24 pt-[clamp(5.5rem,8vw,8rem)] text-[#F5EFE6]">
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 xl:px-12 2xl:max-w-[1600px]">
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
-          <div className="lg:col-span-6">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+            className="lg:col-span-6"
+          >
             <p className="text-[11px] font-semibold uppercase tracking-[0.32em] text-[#B83B4E]">
               Heritage &amp; Philosophy
             </p>
@@ -272,16 +290,21 @@ export function AboutView({
                 Visit a Cellar
               </button>
             </div>
-          </div>
+          </motion.div>
 
-          <div className="overflow-hidden rounded-3xl border border-[#C9A25B]/28 bg-[#0F0A07] lg:col-span-6">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.97, y: 16 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: 0.68, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+            className="overflow-hidden rounded-3xl border border-[#C9A25B]/28 bg-[#0F0A07] lg:col-span-6"
+          >
             <img
               src={ASSETS.flagshipStorefront}
               alt="SLR Spirits illuminated luxury storefront at twilight"
               referrerPolicy="no-referrer"
-              className="aspect-[4/3] w-full object-cover"
+              className="aspect-[4/3] w-full object-cover transition-transform duration-1000 ease-out hover:scale-105"
             />
-          </div>
+          </motion.div>
         </div>
 
         {/* Proof Strip */}
@@ -291,24 +314,34 @@ export function AboutView({
             [String(storeCount), 'Flagship Cellars'],
             ['100%', 'Verified Provenance'],
             ['12°C', 'Climate Vaults'],
-          ].map(([value, label]) => (
-            <div key={label}>
+          ].map(([value, label], idx) => (
+            <motion.div
+              key={label}
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.35 }}
+              transition={{ duration: 0.5, delay: idx * 0.08, ease: [0.16, 1, 0.3, 1] }}
+            >
               <p className="slr-gold-text font-display text-3xl font-semibold tabular-nums sm:text-5xl">
                 {value}
               </p>
               <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#B8A896] sm:text-[11px] sm:tracking-[0.22em]">
                 {label}
               </p>
-            </div>
+            </motion.div>
           ))}
         </div>
 
         {/* 4 Pillars */}
         <div className="mt-14 grid grid-cols-1 gap-5 sm:mt-20 sm:gap-7 md:grid-cols-2 lg:grid-cols-4">
-          {pillars.map((item) => (
-            <div
+          {pillars.map((item, idx) => (
+            <motion.div
               key={item.title}
-              className="rounded-2xl border border-[#C9A25B]/20 bg-[#1A120C] p-5 sm:p-7"
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{ duration: 0.52, delay: idx * 0.08, ease: [0.16, 1, 0.3, 1] }}
+              className="rounded-2xl border border-[#C9A25B]/20 bg-[#1A120C] p-5 transition-all duration-300 hover:-translate-y-1 hover:border-[#C9A25B]/50 sm:p-7"
             >
               <div className="text-[#C9A25B]">{item.icon}</div>
               <h2 className="mt-5 font-display text-xl font-medium text-[#F5EFE6]">
@@ -317,7 +350,7 @@ export function AboutView({
               <p className="mt-3 text-sm leading-relaxed text-[#B8A896]">
                 {item.body}
               </p>
-            </div>
+            </motion.div>
           ))}
         </div>
       </div>
@@ -346,7 +379,12 @@ export function ContactView({ contact }: ContactViewProps) {
   return (
     <div className="min-h-dvh bg-[#130D09] pb-24 pt-[clamp(5.5rem,8vw,8rem)] text-[#F5EFE6]">
       <div className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-10 xl:px-12">
-        <div className="mx-auto max-w-2xl text-center">
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.56, ease: [0.16, 1, 0.3, 1] }}
+          className="mx-auto max-w-2xl text-center"
+        >
           <p className="text-[11px] font-semibold uppercase tracking-[0.32em] text-[#C9A25B]">
             Private Concierge
           </p>
@@ -356,11 +394,16 @@ export function ContactView({ contact }: ContactViewProps) {
           <p className="mt-4 text-sm leading-relaxed text-[#C9B9A3]">
             Speak with our sommelier desk for rare bottle sourcing, corporate gifting, or private cellar reservations.
           </p>
-        </div>
+        </motion.div>
 
         <div className="mt-14 grid grid-cols-1 gap-10 lg:grid-cols-12">
           {/* Contact Card */}
-          <div className="space-y-6 rounded-2xl border border-[#C9A25B]/25 bg-[#1A120C] p-5 sm:p-8 lg:col-span-5">
+          <motion.div
+            initial={{ opacity: 0, x: -18 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.58, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+            className="space-y-6 rounded-2xl border border-[#C9A25B]/25 bg-[#1A120C] p-5 sm:p-8 lg:col-span-5"
+          >
             <h2 className="font-display text-2xl font-medium text-[#E3C180]">
               Direct Desk
             </h2>
@@ -402,10 +445,15 @@ export function ContactView({ contact }: ContactViewProps) {
             <div className="border-t border-[#C9A25B]/18 pt-5 text-xs uppercase tracking-[0.18em] text-[#C9A25B]">
               {contact.hours}
             </div>
-          </div>
+          </motion.div>
 
           {/* Inquiry Form */}
-          <div className="rounded-2xl border border-[#C9A25B]/25 bg-[#1A120C] p-5 sm:p-8 lg:col-span-7">
+          <motion.div
+            initial={{ opacity: 0, x: 18 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.58, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
+            className="rounded-2xl border border-[#C9A25B]/25 bg-[#1A120C] p-5 sm:p-8 lg:col-span-7"
+          >
             {sent ? (
               <div className="flex h-full flex-col items-center justify-center py-12 text-center">
                 <div className="flex h-12 w-12 items-center justify-center border border-[#C9A25B] text-[#E3C180]">
@@ -493,7 +541,7 @@ export function ContactView({ contact }: ContactViewProps) {
                 </button>
               </form>
             )}
-          </div>
+          </motion.div>
         </div>
       </div>
     </div>
