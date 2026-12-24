@@ -80,7 +80,7 @@ export function PortfolioView({
         </div>
 
         {/* Highlighted Vault Grid */}
-        <div className="mt-16 grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-10 grid grid-cols-1 gap-5 sm:mt-16 sm:gap-7 md:grid-cols-2 lg:grid-cols-3">
           {displayList.map((product) => {
             const photo = product.imageUrl || product.primaryImage;
             return (
@@ -106,7 +106,7 @@ export function PortfolioView({
                   )}
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1A120C] via-transparent to-transparent opacity-55" />
                 </div>
-                <div className="p-6">
+                <div className="p-5 sm:p-6">
                   <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#C9A25B]">
                     {product.brand}
                   </p>
@@ -129,7 +129,7 @@ export function PortfolioView({
         </div>
 
         {/* Private Tasting Events Calendar */}
-        <section className="mt-24 border-t border-[#C9A25B]/20 pt-20">
+        <section className="mt-16 border-t border-[#C9A25B]/20 pt-14 sm:mt-24 sm:pt-20">
           <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#B83B4E]">
@@ -154,7 +154,7 @@ export function PortfolioView({
               return (
                 <div
                   key={ev.id}
-                  className="flex flex-col justify-between gap-6 py-8 md:flex-row md:items-center"
+                  className="flex flex-col justify-between gap-5 py-6 sm:gap-6 sm:py-8 md:flex-row md:items-center"
                 >
                   <div className="max-w-2xl">
                     <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.2em]">
@@ -184,7 +184,7 @@ export function PortfolioView({
                   <button
                     type="button"
                     onClick={() => toggleRsvp(ev.id)}
-                    className={`inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 px-7 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] whitespace-nowrap shrink-0 ${
+                    className={`inline-flex min-h-[44px] w-full shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap px-7 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] sm:w-auto ${
                       booked ? 'slr-btn-glass text-[#E3C180]' : 'slr-btn-gold'
                     }`}
                   >
@@ -256,18 +256,18 @@ export function AboutView({
             <p className="mt-6 text-sm leading-relaxed text-[#C9B9A3] sm:text-base">
               Built for collectors, hosts, and curious palates, SLR Spirits elevates retail wine and spirits into a dark-wood gallery experience. Across our flagship destinations in Delhi NCR and Mumbai, every shelf is curated with restraint, authenticity, and deep respect for craft.
             </p>
-            <div className="mt-8 flex flex-wrap gap-4">
+            <div className="mt-8 grid grid-cols-1 gap-3 sm:flex sm:flex-wrap sm:gap-4">
               <button
                 type="button"
                 onClick={() => onNavigate('collections')}
-                className="slr-btn-gold cursor-pointer px-8 py-3 text-xs font-semibold uppercase tracking-[0.18em]"
+                className="slr-btn-gold min-h-[46px] cursor-pointer px-8 py-3 text-xs font-semibold uppercase tracking-[0.18em]"
               >
                 Explore Collection
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('locations')}
-                className="slr-btn-glass cursor-pointer px-8 py-3 text-xs font-semibold uppercase tracking-[0.18em]"
+                className="slr-btn-glass min-h-[46px] cursor-pointer px-8 py-3 text-xs font-semibold uppercase tracking-[0.18em]"
               >
                 Visit a Cellar
               </button>
@@ -285,7 +285,7 @@ export function AboutView({
         </div>
 
         {/* Proof Strip */}
-        <div className="mt-20 grid grid-cols-2 gap-8 border-y border-[#C9A25B]/22 py-12 text-center md:grid-cols-4">
+        <div className="mt-14 grid grid-cols-2 gap-6 border-y border-[#C9A25B]/22 py-9 text-center sm:mt-20 sm:gap-8 sm:py-12 md:grid-cols-4">
           {[
             [String(productCount) + '+', 'Curated Labels'],
             [String(storeCount), 'Flagship Cellars'],
@@ -293,10 +293,10 @@ export function AboutView({
             ['12°C', 'Climate Vaults'],
           ].map(([value, label]) => (
             <div key={label}>
-              <p className="slr-gold-text font-display text-4xl font-semibold tabular-nums sm:text-5xl">
+              <p className="slr-gold-text font-display text-3xl font-semibold tabular-nums sm:text-5xl">
                 {value}
               </p>
-              <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#B8A896]">
+              <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#B8A896] sm:text-[11px] sm:tracking-[0.22em]">
                 {label}
               </p>
             </div>
@@ -304,11 +304,11 @@ export function AboutView({
         </div>
 
         {/* 4 Pillars */}
-        <div className="mt-20 grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-14 grid grid-cols-1 gap-5 sm:mt-20 sm:gap-7 md:grid-cols-2 lg:grid-cols-4">
           {pillars.map((item) => (
             <div
               key={item.title}
-              className="rounded-2xl border border-[#C9A25B]/20 bg-[#1A120C] p-7"
+              className="rounded-2xl border border-[#C9A25B]/20 bg-[#1A120C] p-5 sm:p-7"
             >
               <div className="text-[#C9A25B]">{item.icon}</div>
               <h2 className="mt-5 font-display text-xl font-medium text-[#F5EFE6]">
@@ -360,7 +360,7 @@ export function ContactView({ contact }: ContactViewProps) {
 
         <div className="mt-14 grid grid-cols-1 gap-10 lg:grid-cols-12">
           {/* Contact Card */}
-          <div className="space-y-6 border border-[#C9A25B]/25 bg-[#1A120C] p-8 lg:col-span-5">
+          <div className="space-y-6 rounded-2xl border border-[#C9A25B]/25 bg-[#1A120C] p-5 sm:p-8 lg:col-span-5">
             <h2 className="font-display text-2xl font-medium text-[#E3C180]">
               Direct Desk
             </h2>
@@ -405,7 +405,7 @@ export function ContactView({ contact }: ContactViewProps) {
           </div>
 
           {/* Inquiry Form */}
-          <div className="border border-[#C9A25B]/25 bg-[#1A120C] p-8 lg:col-span-7">
+          <div className="rounded-2xl border border-[#C9A25B]/25 bg-[#1A120C] p-5 sm:p-8 lg:col-span-7">
             {sent ? (
               <div className="flex h-full flex-col items-center justify-center py-12 text-center">
                 <div className="flex h-12 w-12 items-center justify-center border border-[#C9A25B] text-[#E3C180]">

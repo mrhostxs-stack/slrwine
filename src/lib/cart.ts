@@ -87,10 +87,7 @@ export function buildBookingMessage(params: {
     return `${idx + 1}. ${item.name} (${item.brand}, ${item.packLabel}, ${item.volume})${qtySuffix} - ${lineTotal}`;
   });
 
-  const paymentText =
-    params.paymentMode === 'cod'
-      ? `Cash on delivery. I will pay ${totalStr} when the order arrives.`
-      : `Pay online (UPI). Please share the UPI QR for ${totalStr} on WhatsApp.`;
+  const paymentText = `Cash on delivery. I will pay ${totalStr} when the order arrives.`;
 
   return [
     `*New booking - SLR Spirits*`,

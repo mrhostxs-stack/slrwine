@@ -243,7 +243,7 @@ export function LegalView({
                     3. Payments, Holds &amp; Cancellations
                   </h2>
                   <p className="mt-2">
-                    Customers may select Cash on Delivery (where locally permitted) or online UPI confirmation shared directly through our verified WhatsApp desk. Unclaimed boutique holds automatically release after 48 hours unless extended with our team.
+                    Orders are placed on a Cash on Delivery basis (where locally permitted) and confirmed directly through our verified WhatsApp desk. Unclaimed boutique holds automatically release after 48 hours unless extended with our team.
                   </p>
                 </section>
 

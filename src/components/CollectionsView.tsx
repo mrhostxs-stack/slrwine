@@ -84,7 +84,7 @@ export function CollectionsView({
         </div>
 
         {/* Category Navigation Tabs with sliding gold underline */}
-        <div className="slr-no-scrollbar mt-9 overflow-x-auto border-b border-[#C9A25B]/22 sm:mt-12">
+        <div className="slr-no-scrollbar -mx-4 mt-7 overflow-x-auto border-b border-[#C9A25B]/22 px-4 sm:mx-0 sm:mt-12 sm:px-0">
           <div className="flex min-w-max items-center justify-start gap-5 px-1 sm:gap-7 md:justify-center">
             {CATEGORIES.map((cat) => {
               const active = category === cat.id;
@@ -135,7 +135,7 @@ export function CollectionsView({
               value={sort}
               onChange={(e) => setSort(e.target.value as SortMode)}
               aria-label="Sort products"
-              className="cursor-pointer rounded-full border border-[#C9A25B]/30 bg-[#1A120C] px-4 py-2 text-xs font-medium text-[#E3C180] focus:border-[#E3C180] focus:outline-none"
+              className="min-h-[40px] max-w-[65%] cursor-pointer rounded-full border border-[#C9A25B]/30 bg-[#1A120C] px-4 py-2 text-xs font-medium text-[#E3C180] focus:border-[#E3C180] focus:outline-none sm:max-w-none"
             >
               <option value="featured">Curated Order</option>
               <option value="price-asc">Price: Low to High</option>
@@ -223,7 +223,7 @@ export function CollectionsView({
                             ? `Remove ${product.name} from wishlist`
                             : `Save ${product.name} to wishlist`
                         }
-                        className={`absolute right-2 top-2 z-10 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border backdrop-blur-md transition-all sm:right-3 sm:top-3 sm:h-9 sm:w-9 ${
+                        className={`absolute right-2 top-2 z-10 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border backdrop-blur-md transition-all active:scale-95 sm:right-3 sm:top-3 ${
                           wishlistIds?.has(product.id)
                             ? 'border-[#F0A0B0]/75 bg-[#7F1426]/92 text-[#FFF3F6] shadow-[0_6px_18px_rgba(127,20,38,0.55)]'
                             : 'border-[#C9A25B]/35 bg-[#130D09]/78 text-[#E3C180] hover:border-[#E3C180] hover:bg-[#1E150F]'
@@ -277,7 +277,7 @@ export function CollectionsView({
                           type="button"
                           disabled={outOfStock}
                           onClick={() => handleQuickAdd(product)}
-                          className="slr-btn-ruby inline-flex min-h-[34px] cursor-pointer items-center justify-center gap-1 px-2.5 py-1.5 text-[9px] font-semibold uppercase tracking-[0.12em] disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-[38px] sm:gap-1.5 sm:px-3 sm:py-2 sm:text-[10px]"
+                          className="slr-btn-ruby inline-flex min-h-[38px] cursor-pointer items-center justify-center gap-1.5 px-2.5 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 sm:px-3"
                         >
                           {isAdded ? (
                             <>
@@ -286,7 +286,7 @@ export function CollectionsView({
                             </>
                           ) : (
                             <>
-                              <ShoppingCart size={11} />
+                              <ShoppingCart size={12} />
                               Add
                             </>
                           )}
@@ -296,7 +296,7 @@ export function CollectionsView({
                           type="button"
                           disabled={outOfStock}
                           onClick={() => onBookNow(makeCartItem(product))}
-                          className="slr-btn-gold inline-flex min-h-[34px] cursor-pointer items-center justify-center px-2.5 py-1.5 text-[9px] font-semibold uppercase tracking-[0.12em] disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-[38px] sm:px-3 sm:py-2 sm:text-[10px]"
+                          className="slr-btn-gold inline-flex min-h-[38px] cursor-pointer items-center justify-center px-2.5 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 sm:px-3"
                         >
                           Book Now
                         </button>

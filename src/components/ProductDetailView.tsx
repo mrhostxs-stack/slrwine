@@ -172,7 +172,7 @@ export function ProductDetailView({
   };
 
   return (
-    <div className="min-h-dvh bg-[#130D09] pb-20 text-[#F5EFE6] lg:pb-0">
+    <div className="min-h-dvh bg-[#130D09] pb-28 text-[#F5EFE6] lg:pb-0">
       {/* Top ambient ruby & antique-gold halo */}
       <div className="relative overflow-hidden border-b border-[#C9A25B]/15">
         <div
@@ -221,7 +221,7 @@ export function ProductDetailView({
                 {product.category}
               </button>
               <span className="text-[#5C4C3D]">/</span>
-              <span className="text-[#E3C180]">{product.name}</span>
+              <span className="max-w-[165px] truncate text-[#E3C180] sm:max-w-none">{product.name}</span>
             </nav>
 
             <a
@@ -232,7 +232,7 @@ export function ProductDetailView({
                   onNavigate('collections');
                 }
               }}
-              className="slr-btn-glass inline-flex items-center gap-2 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em]"
+              className="slr-btn-glass inline-flex items-center gap-1.5 px-3.5 py-2 text-[10px] font-semibold uppercase tracking-[0.14em] sm:gap-2 sm:px-4 sm:text-[11px] sm:tracking-[0.16em]"
             >
               <ArrowLeft size={13} />
               Back to Cellar
@@ -419,7 +419,7 @@ export function ProductDetailView({
               {/* Price Showcase */}
               <div className="mt-7 rounded-2xl border border-[#C9A25B]/22 bg-gradient-to-br from-[#1C140E] to-[#140E0A] p-5 sm:p-6">
                 <div className="flex flex-wrap items-baseline gap-3">
-                  <span className="font-display text-4xl font-semibold tabular-nums text-[#E3C180] sm:text-[42px]">
+                  <span className="font-display text-3xl font-semibold tabular-nums text-[#E3C180] sm:text-[42px]">
                     {formatINR(packUnitPrice)}
                   </span>
                   {selectedPack.discountPct > 0 && (
@@ -489,12 +489,12 @@ export function ProductDetailView({
                     <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#C9A25B]">
                       Quantity
                     </p>
-                    <div className="inline-flex h-[38px] items-center rounded-full border border-[#C9A25B]/35 bg-[#1A120C] px-1.5">
+                    <div className="inline-flex h-[42px] items-center rounded-full border border-[#C9A25B]/35 bg-[#1A120C] px-1.5">
                       <button
                         type="button"
                         onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                         aria-label="Decrease quantity"
-                        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#E3C180] transition-colors hover:bg-[#2A1E15]"
+                        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#E3C180] transition-colors hover:bg-[#2A1E15]"
                       >
                         <Minus size={14} />
                       </button>
@@ -505,7 +505,7 @@ export function ProductDetailView({
                         type="button"
                         onClick={() => setQuantity((q) => Math.min(24, q + 1))}
                         aria-label="Increase quantity"
-                        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#E3C180] transition-colors hover:bg-[#2A1E15]"
+                        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#E3C180] transition-colors hover:bg-[#2A1E15]"
                       >
                         <Plus size={14} />
                       </button>
@@ -609,7 +609,7 @@ export function ProductDetailView({
                   <div>
                     <p className="text-xs font-semibold text-[#F5EFE6]">Concierge Care</p>
                     <p className="mt-0.5 text-[11px] leading-relaxed text-[#9C8B79]">
-                      Cash on Delivery or UPI confirmed directly on WhatsApp.
+                      Cash on Delivery confirmed directly on WhatsApp.
                     </p>
                   </div>
                 </div>
@@ -659,7 +659,7 @@ export function ProductDetailView({
             ))}
           </div>
 
-          <div className="mt-8 grid grid-cols-1 gap-5 rounded-3xl border border-[#C9A25B]/18 bg-[#150E0A] p-6 sm:grid-cols-2 lg:grid-cols-4 lg:p-8">
+          <div className="mt-8 grid grid-cols-1 gap-5 rounded-3xl border border-[#C9A25B]/18 bg-[#150E0A] p-5 sm:grid-cols-2 sm:p-6 lg:grid-cols-4 lg:p-8">
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9C8B79]">
                 House / Producer
@@ -799,12 +799,12 @@ export function ProductDetailView({
       )}
 
       {/* Sticky Mobile Bottom Buy Bar (Flipkart / Myntra / Meesho style) */}
-      <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-2.5 border-t border-[#C9A25B]/28 bg-[#0F0A07]/96 px-3.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 backdrop-blur-md lg:hidden">
-        <div className="min-w-0 pr-1">
+      <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-2 border-t border-[#C9A25B]/28 bg-[#0F0A07]/96 px-3.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 backdrop-blur-md lg:hidden">
+        <div className="min-w-0 shrink-0 pr-1.5">
           <p className="font-display text-base font-semibold leading-none tabular-nums text-[#E3C180]">
             {formatINR(lineTotal)}
           </p>
-          <p className="mt-1 truncate text-[10px] text-[#9C8B79]">
+          <p className="mt-1 max-w-[96px] truncate text-[10px] text-[#9C8B79]">
             {selectedPack.id === 'single' ? `1 × ${product.volume}` : selectedPack.label}
           </p>
         </div>
@@ -812,18 +812,18 @@ export function ProductDetailView({
           type="button"
           disabled={outOfStock}
           onClick={handleAdd}
-          className="slr-btn-ruby inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 px-3 text-[11px] font-semibold uppercase tracking-[0.1em] disabled:opacity-50"
+          className="slr-btn-ruby inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap px-2.5 text-[10.5px] font-semibold uppercase tracking-[0.09em] disabled:opacity-50 sm:px-3 sm:text-[11px]"
         >
-          {addedFeedback ? <Check size={14} /> : <ShoppingCart size={14} />}
+          {addedFeedback ? <Check size={14} className="shrink-0" /> : <ShoppingCart size={14} className="shrink-0" />}
           {addedFeedback ? 'Added' : 'Add'}
         </button>
         <button
           type="button"
           disabled={outOfStock}
           onClick={handleBook}
-          className="slr-btn-gold inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 px-3 text-[11px] font-semibold uppercase tracking-[0.1em] disabled:opacity-50"
+          className="slr-btn-gold inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap px-2.5 text-[10.5px] font-semibold uppercase tracking-[0.09em] disabled:opacity-50 sm:px-3 sm:text-[11px]"
         >
-          <MessageCircle size={14} />
+          <MessageCircle size={14} className="shrink-0" />
           {outOfStock ? 'Out' : 'Book Now'}
         </button>
       </div>

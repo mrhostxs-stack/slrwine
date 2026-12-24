@@ -50,10 +50,10 @@ export function CartDrawer({
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-            className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-[#C9A25B]/30 bg-[#18110C] text-[#F5EFE6] shadow-[0_0_70px_rgba(0,0,0,0.85)]"
+            className="relative z-10 flex h-full w-[92vw] max-w-md flex-col border-l border-[#C9A25B]/30 bg-[#18110C] text-[#F5EFE6] shadow-[0_0_70px_rgba(0,0,0,0.85)] sm:w-full"
           >
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-[#C9A25B]/20 px-6 py-5">
+            <div className="flex items-center justify-between border-b border-[#C9A25B]/20 px-4 py-4 sm:px-6 sm:py-5">
               <div className="flex items-center gap-3">
                 <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#C9A25B]/35 bg-[#221912] text-[#E3C180]">
                   <ShoppingBag size={17} />
@@ -79,7 +79,7 @@ export function CartDrawer({
             </div>
 
             {/* Body */}
-            <div className="flex-1 overflow-y-auto px-6 py-5">
+            <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
               {items.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center py-12 text-center">
                   <span className="flex h-16 w-16 items-center justify-center rounded-full border border-[#C9A25B]/25 bg-[#201711] text-[#C9A25B]">
@@ -145,14 +145,14 @@ export function CartDrawer({
                         </div>
 
                         <div className="mt-3 flex items-center justify-between gap-2">
-                          <div className="inline-flex items-center rounded-full border border-[#C9A25B]/30 bg-[#1A120C] px-1 py-0.5">
+                          <div className="inline-flex items-center rounded-full border border-[#C9A25B]/30 bg-[#1A120C] p-0.5">
                             <button
                               type="button"
                               onClick={() => onUpdateQty(item.key, item.quantity - 1)}
                               aria-label="Decrease quantity"
-                              className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-[#E3C180] hover:bg-[#2A1F17]"
+                              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#E3C180] hover:bg-[#2A1F17]"
                             >
-                              <Minus size={12} />
+                              <Minus size={13} />
                             </button>
                             <span className="w-7 text-center text-xs font-semibold tabular-nums text-[#F5EFE6]">
                               {item.quantity}
@@ -161,9 +161,9 @@ export function CartDrawer({
                               type="button"
                               onClick={() => onUpdateQty(item.key, item.quantity + 1)}
                               aria-label="Increase quantity"
-                              className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-[#E3C180] hover:bg-[#2A1F17]"
+                              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#E3C180] hover:bg-[#2A1F17]"
                             >
-                              <Plus size={12} />
+                              <Plus size={13} />
                             </button>
                           </div>
 
@@ -180,7 +180,7 @@ export function CartDrawer({
 
             {/* Footer */}
             {items.length > 0 && (
-              <div className="border-t border-[#C9A25B]/22 bg-[#130D09] px-6 py-5">
+              <div className="border-t border-[#C9A25B]/22 bg-[#130D09] px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 sm:px-6 sm:py-5">
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-[#C9B9A3]">Items total</span>
                   <span className="font-display text-xl font-semibold tabular-nums text-[#E3C180]">

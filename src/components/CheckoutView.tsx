@@ -15,7 +15,6 @@ import {
   RotateCcw,
   ShieldCheck,
   ShoppingBag,
-  Smartphone,
   Trash2,
   Truck,
   User as UserIcon,
@@ -77,7 +76,7 @@ export function CheckoutView({
   const [eventDate, setEventDate] = useState(initialEventDate || isoOffsetDate(0));
   const [area, setArea] = useState(stores[0]?.city || 'Gurugram');
   const [address, setAddress] = useState('');
-  const [paymentMode, setPaymentMode] = useState<'cod' | 'upi'>('cod');
+  const paymentMode = 'cod' as const;
   const [termsOpen, setTermsOpen] = useState(false);
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -104,7 +103,6 @@ export function CheckoutView({
       if (!phone && userProfile.phone) setPhone(userProfile.phone);
       if (userProfile.city) setArea(userProfile.city);
       if (!address && userProfile.address) setAddress(userProfile.address);
-      if (userProfile.paymentMode) setPaymentMode(userProfile.paymentMode);
       autoFilledRef.current = true;
     } else if (currentUser?.displayName && !customerName) {
       setCustomerName(currentUser.displayName);
@@ -345,33 +343,43 @@ export function CheckoutView({
 
         {/* Mobile Stepper Strip */}
         {step < 4 && (
-          <div className="border-t border-[#C9A25B]/14 px-4 py-3 md:hidden">
-            <div className="mx-auto flex max-w-md items-center justify-between gap-2">
+          <div className="overflow-hidden border-t border-[#C9A25B]/14 px-4 py-3 md:hidden">
+            <div className="mx-auto grid max-w-sm grid-cols-3 items-start gap-1">
               {stepsMeta.map((s, idx) => {
                 const done = step > s.num;
                 const active = step === s.num;
                 return (
-                  <div key={s.num} className="flex flex-1 items-center gap-1.5">
+                  <div key={s.num} className="relative flex flex-col items-center">
+                    {idx < stepsMeta.length - 1 && (
+                      <div
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute left-1/2 top-3 h-[1.5px] w-full ${
+                          step > s.num ? 'bg-[#C9A25B]' : 'bg-[#C9A25B]/20'
+                        }`}
+                      />
+                    )}
                     <button
                       type="button"
                       onClick={() => {
                         if (s.num < step) setStep(s.num as CheckoutStep);
                       }}
-                      className="flex items-center gap-1.5 whitespace-nowrap"
+                      className={`relative z-10 flex flex-col items-center gap-1.5 ${
+                        s.num < step ? 'cursor-pointer' : 'cursor-default'
+                      }`}
                     >
                       <span
-                        className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums ${
+                        className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums transition-all ${
                           done
                             ? 'bg-[#C9A25B] text-[#130D09]'
                             : active
-                            ? 'border border-[#E3C180] bg-[#7F192B] text-[#F5EFE6]'
-                            : 'border border-[#C9A25B]/25 bg-[#1D140E] text-[#8F7E6C]'
+                            ? 'border border-[#E3C180] bg-[#7F192B] text-[#F5EFE6] ring-4 ring-[#9E2438]/25'
+                            : 'border border-[#C9A25B]/28 bg-[#1D140E] text-[#8F7E6C]'
                         }`}
                       >
                         {done ? <Check size={11} strokeWidth={2.6} /> : s.num}
                       </span>
                       <span
-                        className={`text-[11px] font-medium ${
+                        className={`whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.08em] ${
                           active
                             ? 'text-[#F5EFE6]'
                             : done
@@ -382,13 +390,6 @@ export function CheckoutView({
                         {s.label}
                       </span>
                     </button>
-                    {idx < stepsMeta.length - 1 && (
-                      <div
-                        className={`h-[1.5px] flex-1 rounded-full ${
-                          step > s.num ? 'bg-[#C9A25B]' : 'bg-[#C9A25B]/18'
-                        }`}
-                      />
-                    )}
                   </div>
                 );
               })}
@@ -398,24 +399,24 @@ export function CheckoutView({
       </header>
 
       {/* Main Full-Page Checkout Content */}
-      <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 pb-28 pt-7 sm:px-6 sm:pb-16 sm:pt-10 lg:px-8 xl:max-w-[1400px]">
+      <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 pb-32 pt-5 sm:px-6 sm:pb-16 sm:pt-10 lg:px-8 xl:max-w-[1400px]">
         {step === 4 ? (
           /* === STEP 4: CONFIRMED & READY FOR WHATSAPP === */
-          <div className="mx-auto max-w-2xl rounded-3xl border border-[#C9A25B]/28 bg-gradient-to-b from-[#1D140E] to-[#150E0A] p-7 text-center shadow-[0_24px_60px_rgba(0,0,0,0.45)] sm:p-10">
+          <div className="mx-auto max-w-2xl rounded-3xl border border-[#C9A25B]/28 bg-gradient-to-b from-[#1D140E] to-[#150E0A] p-5 text-center shadow-[0_24px_60px_rgba(0,0,0,0.45)] sm:p-10">
             <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-[#9AF7C0]/55 bg-[#163623] text-[#5EF097] shadow-[0_0_32px_rgba(37,211,102,0.28)]">
               <Check size={28} strokeWidth={2.4} />
             </span>
-            <p className="mt-5 text-[11px] font-semibold uppercase tracking-[0.26em] text-[#C9A25B]">
+            <p className="mt-5 text-[10px] font-semibold uppercase tracking-[0.22em] text-[#C9A25B] sm:text-[11px] sm:tracking-[0.26em]">
               Booking Ready · Ref {confirmedRef}
             </p>
-            <h1 className="slr-gold-text mt-2 font-display text-3xl font-semibold sm:text-4xl">
+            <h1 className="slr-gold-text mt-2 font-display text-2xl font-semibold sm:text-4xl">
               Send on WhatsApp to Confirm
             </h1>
             <p className="mx-auto mt-2.5 max-w-lg text-sm leading-relaxed text-[#C9B9A3]">
               Your full booking summary is saved and pre-formatted. Tap the green button below to open WhatsApp directly with our concierge desk.
             </p>
 
-            <pre className="mt-6 max-h-80 overflow-y-auto whitespace-pre-wrap rounded-2xl border border-[#C9A25B]/25 bg-[#0F0A07] p-5 text-left font-sans text-xs leading-relaxed text-[#E5D8C5]">
+            <pre className="mt-5 max-h-80 overflow-y-auto whitespace-pre-wrap rounded-2xl border border-[#C9A25B]/25 bg-[#0F0A07] p-3.5 text-left font-sans text-xs leading-relaxed text-[#E5D8C5] sm:mt-6 sm:p-5">
               {confirmedMsg}
             </pre>
 
@@ -511,7 +512,7 @@ export function CheckoutView({
               )}
 
               {step === 1 && (
-                <section className="rounded-3xl border border-[#C9A25B]/24 bg-[#1A120C] p-5 sm:p-7">
+                <section className="rounded-3xl border border-[#C9A25B]/24 bg-[#1A120C] p-4 sm:p-7">
                   <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#C9A25B]/16 pb-4">
                     <div>
                       <h1 className="font-display text-2xl font-semibold text-[#F5EFE6] sm:text-[28px]">
@@ -565,12 +566,12 @@ export function CheckoutView({
                         </div>
 
                         <div className="flex items-center justify-between gap-3 border-t border-[#C9A25B]/12 pt-3 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0">
-                          <div className="inline-flex items-center rounded-full border border-[#C9A25B]/30 bg-[#1A120C] px-1.5 py-1">
+                          <div className="inline-flex items-center rounded-full border border-[#C9A25B]/30 bg-[#1A120C] px-1 py-1">
                             <button
                               type="button"
                               onClick={() => onUpdateQty(item.key, item.quantity - 1)}
                               aria-label="Decrease quantity"
-                              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#E3C180] hover:bg-[#2A1E16]"
+                              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#E3C180] hover:bg-[#2A1E16]"
                             >
                               <Minus size={13} />
                             </button>
@@ -581,7 +582,7 @@ export function CheckoutView({
                               type="button"
                               onClick={() => onUpdateQty(item.key, item.quantity + 1)}
                               aria-label="Increase quantity"
-                              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#E3C180] hover:bg-[#2A1E16]"
+                              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#E3C180] hover:bg-[#2A1E16]"
                             >
                               <Plus size={13} />
                             </button>
@@ -625,7 +626,7 @@ export function CheckoutView({
               )}
 
               {step === 2 && (
-                <section className="rounded-3xl border border-[#C9A25B]/24 bg-[#1A120C] p-5 sm:p-7">
+                <section className="rounded-3xl border border-[#C9A25B]/24 bg-[#1A120C] p-4 sm:p-7">
                   <div className="border-b border-[#C9A25B]/16 pb-4">
                     <h1 className="font-display text-2xl font-semibold text-[#F5EFE6] sm:text-[28px]">
                       Delivery details
@@ -848,32 +849,18 @@ export function CheckoutView({
                   </div>
 
                   {/* Payment Options */}
-                  <section className="rounded-3xl border border-[#C9A25B]/24 bg-[#1A120C] p-5 sm:p-7">
+                  <section className="rounded-3xl border border-[#C9A25B]/24 bg-[#1A120C] p-4 sm:p-7">
                     <h1 className="font-display text-2xl font-semibold text-[#F5EFE6] sm:text-[28px]">
                       Payment mode
                     </h1>
                     <p className="mt-1 text-xs text-[#B8A896]">
-                      Choose how you would like to pay when confirming your booking on WhatsApp.
+                      Confirm your Cash on Delivery booking directly on WhatsApp.
                     </p>
 
-                    <div className="mt-5 space-y-3">
-                      <button
-                        type="button"
-                        onClick={() => setPaymentMode('cod')}
-                        className={`flex w-full cursor-pointer items-center justify-between gap-4 rounded-2xl border p-4 text-left transition-all ${
-                          paymentMode === 'cod'
-                            ? 'border-[#E3C180] bg-[#281C13]'
-                            : 'border-[#C9A25B]/22 bg-[#130D09] hover:border-[#C9A25B]/50'
-                        }`}
-                      >
+                    <div className="mt-5">
+                      <div className="flex w-full items-center justify-between gap-4 rounded-2xl border border-[#E3C180] bg-[#281C13] p-4 text-left">
                         <div className="flex items-center gap-3.5">
-                          <span
-                            className={`flex h-11 w-11 items-center justify-center rounded-xl ${
-                              paymentMode === 'cod'
-                                ? 'bg-[#C9A25B] text-[#130D09]'
-                                : 'bg-[#1F1610] text-[#C9A25B]'
-                            }`}
-                          >
+                          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#C9A25B] text-[#130D09]">
                             <Banknote size={20} />
                           </span>
                           <div>
@@ -885,59 +872,10 @@ export function CheckoutView({
                             </p>
                           </div>
                         </div>
-                        <span
-                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
-                            paymentMode === 'cod'
-                              ? 'border-[#E3C180]'
-                              : 'border-[#8F7E6C]'
-                          }`}
-                        >
-                          {paymentMode === 'cod' && (
-                            <span className="h-2.5 w-2.5 rounded-full bg-[#E3C180]" />
-                          )}
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-[#E3C180]">
+                          <span className="h-2.5 w-2.5 rounded-full bg-[#E3C180]" />
                         </span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setPaymentMode('upi')}
-                        className={`flex w-full cursor-pointer items-center justify-between gap-4 rounded-2xl border p-4 text-left transition-all ${
-                          paymentMode === 'upi'
-                            ? 'border-[#E3C180] bg-[#281C13]'
-                            : 'border-[#C9A25B]/22 bg-[#130D09] hover:border-[#C9A25B]/50'
-                        }`}
-                      >
-                        <div className="flex items-center gap-3.5">
-                          <span
-                            className={`flex h-11 w-11 items-center justify-center rounded-xl ${
-                              paymentMode === 'upi'
-                                ? 'bg-[#C9A25B] text-[#130D09]'
-                                : 'bg-[#1F1610] text-[#C9A25B]'
-                            }`}
-                          >
-                            <Smartphone size={20} />
-                          </span>
-                          <div>
-                            <p className="text-sm font-semibold text-[#F5EFE6]">
-                              Pay online (UPI)
-                            </p>
-                            <p className="text-xs text-[#B8A896]">
-                              Receive the UPI QR on WhatsApp to scan &amp; pay
-                            </p>
-                          </div>
-                        </div>
-                        <span
-                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
-                            paymentMode === 'upi'
-                              ? 'border-[#E3C180]'
-                              : 'border-[#8F7E6C]'
-                          }`}
-                        >
-                          {paymentMode === 'upi' && (
-                            <span className="h-2.5 w-2.5 rounded-full bg-[#E3C180]" />
-                          )}
-                        </span>
-                      </button>
+                      </div>
                     </div>
 
                     {/* Collapsible Terms */}
@@ -1077,8 +1015,8 @@ export function CheckoutView({
 
       {/* Mobile Sticky Bottom Action Bar (Flipkart / Meesho / Myntra style) */}
       {step < 4 && items.length > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-4 border-t border-[#C9A25B]/28 bg-[#0F0A07]/96 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md sm:hidden">
-          <div>
+        <div className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-3 border-t border-[#C9A25B]/28 bg-[#0F0A07]/96 px-3.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 backdrop-blur-md sm:hidden">
+          <div className="min-w-0 shrink-0 pr-1">
             <p className="font-display text-lg font-semibold leading-none tabular-nums text-[#E3C180]">
               {formatINR(totalAmount)}
             </p>
@@ -1090,20 +1028,20 @@ export function CheckoutView({
             <button
               type="button"
               onClick={handleContinueToDetails}
-              className="slr-btn-gold inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 px-5 text-xs font-semibold uppercase tracking-[0.12em]"
+              className="slr-btn-gold inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap px-4 text-xs font-semibold uppercase tracking-[0.11em]"
             >
               Continue
-              <ArrowRight size={14} />
+              <ArrowRight size={14} className="shrink-0" />
             </button>
           )}
           {step === 2 && (
             <button
               type="button"
               onClick={handleContinueToPayment}
-              className="slr-btn-gold inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 px-5 text-xs font-semibold uppercase tracking-[0.12em]"
+              className="slr-btn-gold inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap px-4 text-xs font-semibold uppercase tracking-[0.11em]"
             >
               Payment
-              <ArrowRight size={14} />
+              <ArrowRight size={14} className="shrink-0" />
             </button>
           )}
           {step === 3 && (
@@ -1111,9 +1049,9 @@ export function CheckoutView({
               type="button"
               disabled={submitting}
               onClick={() => void handleSendWhatsApp()}
-              className="slr-btn-whatsapp inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-2 px-5 text-xs font-semibold tracking-[0.04em] disabled:opacity-60"
+              className="slr-btn-whatsapp inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-2 whitespace-nowrap px-4 text-xs font-semibold tracking-[0.04em] disabled:opacity-60"
             >
-              <MessageCircle size={16} />
+              <MessageCircle size={16} className="shrink-0" />
               {submitting ? 'Preparing...' : 'Send WhatsApp'}
             </button>
           )}

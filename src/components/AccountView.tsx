@@ -11,7 +11,6 @@ import {
   MapPin,
   Package,
   ShoppingBag,
-  Smartphone,
   Trash2,
   User as UserIcon,
 } from 'lucide-react';
@@ -101,7 +100,7 @@ export function AccountView({
   const [phone, setPhone] = useState('');
   const [city, setCity] = useState(stores[0]?.city || 'Gurugram');
   const [address, setAddress] = useState('');
-  const [paymentMode, setPaymentMode] = useState<'cod' | 'upi'>('cod');
+  const paymentMode = 'cod' as const;
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileNotice, setProfileNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
@@ -116,7 +115,6 @@ export function AccountView({
       setPhone(userProfile.phone || '');
       setCity(userProfile.city || stores[0]?.city || 'Gurugram');
       setAddress(userProfile.address || '');
-      setPaymentMode(userProfile.paymentMode === 'upi' ? 'upi' : 'cod');
     } else if (currentUser) {
       setDisplayName(currentUser.displayName || '');
       setCity(stores[0]?.city || 'Gurugram');
@@ -208,7 +206,7 @@ export function AccountView({
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-          className="w-full max-w-lg rounded-3xl border border-[#C9A25B]/30 bg-gradient-to-b from-[#1D140E] to-[#140E0A] p-7 text-center shadow-[0_28px_70px_rgba(0,0,0,0.65)] sm:p-10"
+          className="w-full max-w-lg rounded-3xl border border-[#C9A25B]/30 bg-gradient-to-b from-[#1D140E] to-[#140E0A] p-6 text-center shadow-[0_28px_70px_rgba(0,0,0,0.65)] sm:p-10"
         >
           <div className="mx-auto mb-5 flex justify-center drop-shadow-[0_6px_18px_rgba(201,162,91,0.3)]">
             <BrandCrest size={58} />
@@ -216,7 +214,7 @@ export function AccountView({
           <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[#C9A25B]">
             Client Cellar Account
           </p>
-          <h1 className="slr-gold-text mt-2 font-display text-3xl font-semibold sm:text-4xl">
+          <h1 className="slr-gold-text mt-2 font-display text-2xl font-semibold sm:text-4xl">
             Welcome to SLR
           </h1>
           <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-[#C9B9A3]">
@@ -298,9 +296,9 @@ export function AccountView({
     <div className="min-h-dvh bg-[#130D09] pb-24 pt-[clamp(5.5rem,8vw,7.5rem)] text-[#F5EFE6]">
       <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-10">
         {/* Account Header Card */}
-        <div className="flex flex-col items-start justify-between gap-5 rounded-3xl border border-[#C9A25B]/25 bg-gradient-to-r from-[#1D140E] to-[#150E0A] p-6 sm:flex-row sm:items-center sm:p-8">
-          <div className="flex items-center gap-4">
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#C9A25B]/65 bg-[#2A1D15] text-xl font-semibold text-[#E3C180]">
+        <div className="flex flex-col items-start justify-between gap-5 rounded-3xl border border-[#C9A25B]/25 bg-gradient-to-r from-[#1D140E] to-[#150E0A] p-5 sm:flex-row sm:items-center sm:p-8">
+          <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#C9A25B]/65 bg-[#2A1D15] text-xl font-semibold text-[#E3C180] sm:h-16 sm:w-16">
               {currentUser.photoURL ? (
                 <img
                   src={currentUser.photoURL}
@@ -313,10 +311,10 @@ export function AccountView({
               )}
             </div>
             <div className="min-w-0">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-[#C9A25B]">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#C9A25B] sm:tracking-[0.26em]">
                 Member Cellar
               </p>
-              <h1 className="mt-1 truncate font-display text-2xl font-semibold text-[#F5EFE6] sm:text-3xl">
+              <h1 className="mt-1 truncate font-display text-xl font-semibold text-[#F5EFE6] sm:text-3xl">
                 {displayName || currentUser.displayName || 'Valued Client'}
               </h1>
               <p className="mt-0.5 truncate text-xs text-[#B8A896]">
@@ -325,18 +323,18 @@ export function AccountView({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="grid w-full grid-cols-2 gap-2.5 sm:flex sm:w-auto sm:items-center">
             <button
               type="button"
               onClick={() => onNavigate('collections')}
-              className="slr-btn-gold cursor-pointer px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em]"
+              className="slr-btn-gold inline-flex min-h-[42px] cursor-pointer items-center justify-center whitespace-nowrap px-4 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] sm:px-5 sm:text-[11px] sm:tracking-[0.14em]"
             >
               Browse Cellar
             </button>
             <button
               type="button"
               onClick={() => void signOut(auth)}
-              className="slr-btn-glass inline-flex cursor-pointer items-center gap-1.5 px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em]"
+              className="slr-btn-glass inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap px-4 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] sm:px-5 sm:text-[11px] sm:tracking-[0.14em]"
             >
               <LogOut size={13} />
               Sign Out
@@ -345,7 +343,7 @@ export function AccountView({
         </div>
 
         {/* Underline Tab Navigation */}
-        <div className="slr-no-scrollbar mt-8 flex gap-6 overflow-x-auto border-b border-[#C9A25B]/20">
+        <div className="slr-no-scrollbar -mx-4 mt-7 flex gap-6 overflow-x-auto border-b border-[#C9A25B]/20 px-4 sm:mx-0 sm:mt-8 sm:px-0">
           {tabs.map((item) => {
             const active = tab === item.id;
             return (
@@ -380,7 +378,7 @@ export function AccountView({
         {tab === 'profile' && (
           <form
             onSubmit={handleSaveProfile}
-            className="mt-8 max-w-2xl rounded-3xl border border-[#C9A25B]/22 bg-[#1A120C] p-6 sm:p-8"
+            className="mt-7 max-w-2xl rounded-3xl border border-[#C9A25B]/22 bg-[#1A120C] p-5 sm:mt-8 sm:p-8"
           >
             <h2 className="font-display text-2xl font-medium text-[#F5EFE6]">
               Saved Delivery Profile
@@ -459,32 +457,10 @@ export function AccountView({
               </div>
 
               <div>
-                <p className={labelClass}>Preferred Payment Mode</p>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <button
-                    type="button"
-                    onClick={() => setPaymentMode('cod')}
-                    className={`flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-left text-xs font-semibold transition-all ${
-                      paymentMode === 'cod'
-                        ? 'border-[#E3C180] bg-[#281C13] text-[#F5EFE6]'
-                        : 'border-[#C9A25B]/22 bg-[#130D09] text-[#B8A896] hover:border-[#C9A25B]/50'
-                    }`}
-                  >
-                    <Banknote size={16} className="text-[#E3C180]" />
-                    Cash on Delivery
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPaymentMode('upi')}
-                    className={`flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-left text-xs font-semibold transition-all ${
-                      paymentMode === 'upi'
-                        ? 'border-[#E3C180] bg-[#281C13] text-[#F5EFE6]'
-                        : 'border-[#C9A25B]/22 bg-[#130D09] text-[#B8A896] hover:border-[#C9A25B]/50'
-                    }`}
-                  >
-                    <Smartphone size={16} className="text-[#E3C180]" />
-                    Pay Online (UPI)
-                  </button>
+                <p className={labelClass}>Payment Mode</p>
+                <div className="flex items-center gap-3 rounded-xl border border-[#E3C180]/60 bg-[#281C13] px-4 py-3 text-left text-xs font-semibold text-[#F5EFE6]">
+                  <Banknote size={16} className="text-[#E3C180]" />
+                  Cash on Delivery
                 </div>
               </div>
             </div>
@@ -505,7 +481,7 @@ export function AccountView({
             <button
               type="submit"
               disabled={savingProfile}
-              className="slr-btn-gold mt-6 min-h-[46px] cursor-pointer px-8 py-3 text-xs font-semibold uppercase tracking-[0.16em] disabled:opacity-60"
+              className="slr-btn-gold mt-6 min-h-[46px] w-full cursor-pointer px-8 py-3 text-xs font-semibold uppercase tracking-[0.16em] disabled:opacity-60 sm:w-auto"
             >
               {savingProfile ? 'Saving...' : 'Save Profile'}
             </button>
@@ -598,7 +574,7 @@ export function AccountView({
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4">
                 {wishlist.map((item) => {
                   const liveProduct = products.find((p) => p.id === item.productId);
                   const photo = liveProduct?.imageUrl || liveProduct?.primaryImage || item.imageUrl;

@@ -20,7 +20,9 @@ export function WhatsAppFab({ contact, liftOnMobile = false }: WhatsAppFabProps)
       rel="noopener noreferrer"
       aria-label="Enquire directly on WhatsApp"
       className={`group fixed right-4 z-40 flex items-center gap-3 sm:bottom-7 sm:right-7 ${
-        liftOnMobile ? 'bottom-[82px] lg:bottom-7' : 'bottom-4'
+        liftOnMobile
+          ? 'bottom-[calc(82px+env(safe-area-inset-bottom))] lg:bottom-7'
+          : 'bottom-[max(1rem,env(safe-area-inset-bottom))]'
       }`}
     >
       {/* Floating glossy label revealed on hover (desktop) */}

@@ -133,7 +133,7 @@ export function StoreLocatorView({
         </div>
 
         {/* City filter bar (swipeable on mobile) */}
-        <div className="slr-no-scrollbar mt-8 flex flex-nowrap gap-5 overflow-x-auto border-b border-[#C9A25B]/20 pb-3 sm:mt-10 sm:gap-6">
+        <div className="slr-no-scrollbar -mx-4 mt-8 flex flex-nowrap gap-5 overflow-x-auto border-b border-[#C9A25B]/20 px-4 pb-3 sm:mx-0 sm:mt-10 sm:gap-6 sm:px-0">
           {cities.map((c) => {
             const active = cityFilter === c;
             return (
@@ -155,7 +155,7 @@ export function StoreLocatorView({
 
         <div className="mt-6 grid grid-cols-1 gap-6 sm:mt-8 lg:grid-cols-12 lg:gap-8">
           {/* Directory Column */}
-          <div className="flex flex-col gap-4 pr-0 lg:col-span-5 lg:max-h-[580px] lg:overflow-y-auto lg:pr-1">
+          <div className="order-2 flex flex-col gap-3.5 pr-0 sm:gap-4 lg:order-1 lg:col-span-5 lg:max-h-[580px] lg:overflow-y-auto lg:pr-1">
             {visibleStores.map((store) => {
               const selected = store.id === activeId;
               return (
@@ -167,7 +167,7 @@ export function StoreLocatorView({
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') setActiveId(store.id);
                   }}
-                  className={`cursor-pointer rounded-2xl border p-5 transition-all ${
+                  className={`cursor-pointer rounded-2xl border p-4 transition-all sm:p-5 ${
                     selected
                       ? 'border-[#C9A25B] bg-[#201711] shadow-[0_14px_32px_rgba(0,0,0,0.5)]'
                       : 'border-[#C9A25B]/18 bg-[#1A120C] hover:border-[#C9A25B]/45'
@@ -220,7 +220,7 @@ export function StoreLocatorView({
           </div>
 
           {/* Dark Mode CartoDB Leaflet Map */}
-          <div className="slr-map relative h-[380px] overflow-hidden rounded-3xl border border-[#C9A25B]/30 bg-[#1A120C] sm:h-[480px] lg:col-span-7 lg:h-[clamp(520px,64vh,720px)]">
+          <div className="slr-map relative order-1 h-[300px] overflow-hidden rounded-3xl border border-[#C9A25B]/30 bg-[#1A120C] sm:h-[460px] lg:order-2 lg:col-span-7 lg:h-[clamp(520px,64vh,720px)]">
             <div ref={mapElRef} className="h-full w-full" />
           </div>
         </div>
